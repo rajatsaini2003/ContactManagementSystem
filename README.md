@@ -1,20 +1,77 @@
-# Introduction 
-TODO: Give a short introduction of your project. Let this section explain the objectives or the motivation behind this project. 
+# API DOCUMENTATION
+## AUTH API 
+POST  ` /api/auth/register `  - Register new user
 
-# Getting Started
-TODO: Guide users through getting your code up and running on their own system. In this section you can talk about:
-1.	Installation process
-2.	Software dependencies
-3.	Latest releases
-4.	API references
+POST   `/api/auth/login  `  - User login
 
-# Build and Test
-TODO: Describe and show how to build your code and run the tests. 
+POST   `/api/auth/logout ` - User logout
 
-# Contribute
-TODO: Explain how other users and developers can contribute to make your code better. 
+POST   `/api/auth/forgot-password` - Request password reset
 
-If you want to learn more about creating good readme files then refer the following [guidelines](https://docs.microsoft.com/en-us/azure/devops/repos/git/create-a-readme?view=azure-devops). You can also seek inspiration from the below readme files:
-- [ASP.NET Core](https://github.com/aspnet/Home)
-- [Visual Studio Code](https://github.com/Microsoft/vscode)
-- [Chakra Core](https://github.com/Microsoft/ChakraCore)
+POST   `/api/auth/reset-password` - Reset password with token
+
+GET    `/api/auth/verify-token` - Verify JWT token
+
+POST   `/api/auth/refresh-token`- Refresh JWT token
+
+## Contact  Basic CRUD
+GET   ` /api/contact/getContacts  `  - Get all contacts (with pagination, search, filter)
+
+GET    `/api/contact/:id` - Get single contact
+
+POST  ` /api/contact/create `  - Create new contact
+
+PUT    `/api/contact/updateContact/:id`  - Update contact
+
+DELETE `/api/contact/deleteContact/:id` - Delete contact (soft delete)
+
+
+## Batch operations
+DELETE `/api/contacts/bulk`            - Bulk delete contacts
+
+PUT    `/api/contacts/bulk`            - Bulk update contacts
+
+## Search & Filter
+GET    `/api/contacts/search`         - Advanced search
+
+GET    `/api/contacts/filter`         - Filter by category/tag
+
+## Categories & Tags
+GET    `/api/contacts/categories`     - Get all categories
+
+POST   `/api/contacts/categories`     - Create category
+
+PUT    `/api/contacts/categories/:id` - Update category
+
+DELETE `/api/contacts/categories/:id` - Delete category
+
+POST   `/api/contacts/:id/tags`       - Add tag to contact
+
+DELETE `/api/contacts/:id/tags/:tagId` - Remove tag from contact
+
+## Favorites
+PUT    `/api/contacts/:id/favorite`   - Toggle favorite status
+
+
+## Import/Export
+POST   `/api/contacts/import`         - Upload file for bulk import
+
+GET    `/api/contacts/import/:jobId`  - Get import job status
+
+GET    `/api/contacts/import/:jobId/errors` - Get import error report
+
+POST   `/api/contacts/export`         - Export contacts to CSV
+
+GET    `/api/contacts/export/template` - Download import template
+
+
+## user 
+GET    `/api/users/profile`           - Get current user profile
+
+PUT    `/api/users/profile`           - Update current user profile
+
+PUT    `/api/users/password  `        - Change password
+
+DELETE `/api/users/account     `      - Delete own account
+
+GET    `/api/users/activity`          - Get user activity logs
