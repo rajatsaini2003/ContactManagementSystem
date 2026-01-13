@@ -1,7 +1,7 @@
-const sendSuccessResponse = (res, statusCode, data = null) => {
+const sendSuccessResponse = (res, statusCode,message, data = null) => {
   return res.status(statusCode).json({
     success: true,
-    statusCode,
+    message: message,
     data
   });
 };

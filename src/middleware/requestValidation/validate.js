@@ -1,6 +1,4 @@
-const AppError = require("../../exceptions/AppError");
 const ValidationException = require("../../exceptions/ValidationException");
-const statusCodes = require("../../utilities/statusCodes.json");
 
 const validate = (schema) => (req, res, next) => {
     try {

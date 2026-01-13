@@ -1,5 +1,24 @@
-const contactSchema = require('../../models/requestValidation/contactSchema');
+const { addressSchema, updateAddressSchema } = require('../../validators/requestValidation/addressSchema');
+const {createContactSchema, updateContactSchema} = require('../../validators/requestValidation/contactSchema');
+const { emailSchema, updateEmailSchema } = require('../../validators/requestValidation/emailSchema');
+const { phoneSchema, updatePhoneSchema } = require('../../validators/requestValidation/phoneSchema');
 const validate = require('./validate')
 
-const createContactSchemaValidator = validate(contactSchema.createContactSchema);
-module.exports = {createContactSchemaValidator}
+const createContactSchemaValidator = validate(createContactSchema);
+const updateContactSchemaValidator = validate(updateContactSchema)
+
+const addPhoneSchemaValidator = validate(phoneSchema);
+const updatePhoneSchemaValidator  = validate(updatePhoneSchema);
+
+const addEmailSchemaValidator = validate(emailSchema);
+const updateEmailSchemaValidator = validate(updateEmailSchema);
+
+const addAddressSchemaValidator = validate(addressSchema);
+const updateAddressSchemaValidator = validate(updateAddressSchema) ;
+
+module.exports = {
+    createContactSchemaValidator, updateContactSchemaValidator,
+    addPhoneSchemaValidator, updatePhoneSchemaValidator,
+    addEmailSchemaValidator, updateEmailSchemaValidator,
+    addAddressSchemaValidator, updateAddressSchemaValidator
+}

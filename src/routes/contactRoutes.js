@@ -2,32 +2,44 @@ const express = require('express')
 const router = express.Router();
 
 const {createContact, getAllContacts,getContactById, updateContactById, deleteContactById, 
-    addContactPhone, updateContactPhone, deleteContactPhone,
-    addcontactEmail, updateContactEmail, deleteContactEmail,
-    addContactAddress, updateContactAddress, deleteContactAddress
 } = require('../controllers/contact/contactController');
-const {createContactSchemaValidator} = require('../middleware/requestValidation/contactValidator')
 
+const {addContactPhone, updateContactPhone, deleteContactPhone    
+} = require('../controllers/contact/contactPhoneController')
 
+const {addContactEmail, updateContactEmail, deleteContactEmail    
+}  = require('../controllers/contact/contactEmailController')
+
+const {addContactAddress, updateContactAddress, deleteContactAddress
+}  = require('../controllers/contact/contactAddressController')
+
+const {
+    createContactSchemaValidator, updateContactSchemaValidator,
+    addAddressSchemaValidator, updateAddressSchemaValidator,
+    addPhoneSchemaValidator, updatePhoneSchemaValidator,
+    addEmailSchemaValidator, updateEmailSchemaValidator
+} = require('../middleware/requestValidation/contactValidator')
+
+// Contact Routes
 router.post('/create', createContactSchemaValidator ,createContact);
 router.get('/getContacts', getAllContacts);
 router.get('/getContact/:id', getContactById)
 router.delete('/deleteContact/:id', deleteContactById);
-router.patch('/updateContact/:id', updateContactById);
+router.patch('/updateContact/:id', updateContactSchemaValidator, updateContactById);
 
 // contactPhone 
-router.post('/addContactPhone/:id',addContactPhone);
-router.patch('/updateContactPhone/:id', updateContactPhone);
+router.post('/addContactPhone/:id', addPhoneSchemaValidator, addContactPhone);
+router.patch('/updateContactPhone/:id', updatePhoneSchemaValidator, updateContactPhone);
 router.delete('/deleteContactPhone/:id', deleteContactPhone);
 
 // contactEmail 
-router.post('/addContactEmail/:id',addcontactEmail );
-router.patch('/updateContactEmail/:id', updateContactEmail );
+router.post('/addContactEmail/:id', addEmailSchemaValidator, addContactEmail );
+router.patch('/updateContactEmail/:id', updateEmailSchemaValidator, updateContactEmail );
 router.delete('/deleteContactEmail/:id', deleteContactEmail );
 
 // contactAddress 
-router.post('/addContactAddress/:id',addContactAddress);
-router.patch('/updateContactAddress/:id', updateContactAddress);
+router.post('/addContactAddress/:id', addAddressSchemaValidator,addContactAddress);
+router.patch('/updateContactAddress/:id', updateAddressSchemaValidator, updateContactAddress);
 router.delete('/deleteContactAddress/:id', deleteContactAddress);
 
 module.exports = router;

@@ -1,4 +1,4 @@
-const authSchema = require('../../models/requestValidation/authSchema');
+const authSchema = require('../../validators/requestValidation/authSchema');
 const validate = require('./validate')
 
 const registrationSchemaValidator = validate(authSchema.registrationSchema);

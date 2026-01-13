@@ -1,7 +1,8 @@
+const dotenv = require('dotenv');
+dotenv.config();
 const express = require('express');
 const correlator = require('express-correlation-id');
 
-const dotenv = require('dotenv');
 const routes = require('./routes/index')
 const { getSequelizeInstance } = require('./database/databaseConnection');
 const GlobalErrorHandlerMiddleware = require('./middleware/globalErrorHandlerMiddleware')
@@ -9,8 +10,7 @@ const errorHandler  = new GlobalErrorHandlerMiddleware();
 const logger = require('./logger');
 const swaggerUi = require('swagger-ui-express');
 const swaggerDocument = require('../swagger')
-const requestLogger = require('./middleware/requestLogger')
-dotenv.config();
+const requestLogger = require('./middleware/morgan')
 const app = express();
 
 // Correlation Id middleware

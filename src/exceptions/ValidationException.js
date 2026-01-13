@@ -1,8 +1,9 @@
+const { StatusCodes } = require('http-status-codes');
 const AppError = require('./AppError');
 
 class ValidationException extends AppError {
   constructor(message, details = []) {
-    super(message, 400, "VALIDATION_ERROR", "VALIDATION");
+    super(message, StatusCodes.BAD_REQUEST, "VALIDATION_ERROR", "VALIDATION");
     this.details = details;
     this.isValidationError = true;
   }

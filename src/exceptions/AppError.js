@@ -1,5 +1,7 @@
+const { StatusCodes } = require("http-status-codes");
+
 class AppError extends Error {
-  constructor(message, statusCode = 500, errorCode = "GENERIC_ERROR", category = "SYSTEM") {
+  constructor(message, statusCode = StatusCodes.INTERNAL_SERVER_ERROR, errorCode = "GENERIC_ERROR", category = "SYSTEM") {
     super(message);
  
     this.statusCode = statusCode;

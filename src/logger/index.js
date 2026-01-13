@@ -1,26 +1,40 @@
-const devLogger = require('./devLogger');
-const productionLogger = require('./productionLogger');
+const { createLogger, format, transports } = require('winston');
 
-let logger = null;
+const env = process.env.NODE_ENV || 'development';
+const isProd = env === 'production';
 
-if (process.env.NODE_ENV === 'production') {
-    logger = productionLogger();
-} else if (process.env.NODE_ENV === 'dev') {
-    logger = devLogger();
-} else {
-    // Fallback to dev logger if NODE_ENV is not set
-    logger = devLogger();
-}
+const logger = createLogger({
+  level: process.env.LOG_LEVEL || (isProd ? 'info' : 'debug'),
 
-// Ensure logger is never null
-if (!logger) {
-    console.warn('Logger initialization failed, using console fallback');
-    logger = {
-        info: console.log,
-        error: console.error,
-        warn: console.warn,
-        debug: console.log
-    };
-}
+  defaultMeta: {
+    service: 'contact-management-api',
+    env
+  },
+
+  format: isProd
+    ? format.combine(
+        format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
+        format.errors({ stack: true }),
+        format.json()
+      )
+    : format.combine(
+        format.colorize(),
+        format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
+        format.errors({ stack: true }),
+        format.printf(({ timestamp, level, message, stack, ...meta }) => {
+          return `
+${timestamp} [${level}]: ${message}
+${stack || ''}
+${Object.keys(meta).length ? JSON.stringify(meta, null, 2) : ''}
+`;
+        })
+      ),
+
+  transports: [
+    new transports.Console()
+],
+
+  exitOnError: false,
+});
 
 module.exports = logger;

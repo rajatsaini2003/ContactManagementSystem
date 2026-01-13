@@ -1,3 +1,4 @@
+const { StatusCodes } = require('http-status-codes');
 const logger = require('../logger');
 class GlobalErrorHandlerMiddleware {
  
@@ -24,8 +25,7 @@ class GlobalErrorHandlerMiddleware {
 
     // VALIDATION → input validation failures
     if (err.category === "VALIDATION") {
-      return res.status(400).json({
-        statusCode: err.statusCode,
+      return res.status(StatusCodes.BAD_REQUEST).json({
         message: err.details[0].message || err.message,
         errorCode: err.errorCode
       });
@@ -34,7 +34,6 @@ class GlobalErrorHandlerMiddleware {
     // CUSTOMER / BUSINESS → return safe business messages
     if (err.category === "CUSTOMER" || err.category === "BUSINESS") {
       return res.status(err.statusCode).json({
-        statusCode: err.statusCode,
         message: err.message,
         errorCode: err.errorCode
       });
@@ -42,8 +41,7 @@ class GlobalErrorHandlerMiddleware {
  
     // SYSTEM → Infra / dependency failure
     if (err.category === "SYSTEM") {
-      return res.status(503).json({
-        statusCode: 503,
+      return res.status(StatusCodes.SERVICE_UNAVAILABLE).json({
         message: "Service temporarily unavailable",
         errorCode: "SYSTEM_FAILURE"
       });
@@ -51,8 +49,7 @@ class GlobalErrorHandlerMiddleware {
  
     // SECURITY → auth / permission / tampering
     if (err.category === "SECURITY") {
-      return res.status(401).json({
-        statusCode: 401,
+      return res.status(StatusCodes.FORBIDDEN).json({
         message: "Unauthorized access",
         errorCode: "SECURITY_VIOLATION"
       });
@@ -65,15 +62,13 @@ class GlobalErrorHandlerMiddleware {
   handleUnexpected(err, req, res) {
  
     if (this.env !== "production") {
-      return res.status(500).json({
-        statusCode: 500,
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         message: err.message,
         stack: err.stack
       });
     }
  
-    return res.status(500).json({
-      statusCode: err.statusCode,
+    return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
       message: "Something went wrong",
       errorCode: "INTERNAL_SERVER_ERROR"
     });

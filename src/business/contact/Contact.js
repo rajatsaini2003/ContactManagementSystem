@@ -1,0 +1,56 @@
+const ValidationException = require('../../exceptions/ValidationException');
+const NotFoundException = require('../../exceptions/NotFoundException');
+const { validateUser } = require('../../helpers/validationHelper');
+class ContactBusiness {
+    constructor(contactRepository) {
+        this.contactRepository = contactRepository;
+    }
+
+    async createContact(userId, contactData) {
+        validateUser(userId);
+
+        const { firstName, lastName, phones } = contactData;
+        if (!firstName || !lastName || !phones?.length) {
+            throw new ValidationException("Required fields missing");
+        }
+
+        return this.contactRepository.createContact(userId, contactData);
+    }
+
+    async getAllContacts(userId, queryData) {
+        validateUser(userId);
+
+        const page = Number.parseInt(queryData.page || 1, 10);
+        const limit = Number.parseInt(queryData.limit || 10, 10);
+
+        if (page < 1 || limit < 1 || limit > 100) {
+            throw new ValidationException("Invalid pagination parameters");
+        }
+
+        return this.contactRepository.getAllContacts(userId, page, limit);
+    }
+
+    async getContactById(userId, contactId) {
+        validateUser(userId);
+
+        const contact = await this.contactRepository.getContactById(userId, contactId);
+        if (!contact) {
+            throw new NotFoundException("Contact");
+        }
+        return contact;
+    }
+
+    async updateContactById(userId, contactId, contactData) {
+        validateUser(userId);
+
+        await this.getContactById(userId, contactId);
+        return this.contactRepository.updateContactById(userId, contactId, contactData);
+    }
+
+    async deleteContactById(contactId, userId) {
+        validateUser(userId);
+        return this.contactRepository.deleteContactById(contactId, userId);
+    }
+}
+
+module.exports = ContactBusiness;

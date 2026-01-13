@@ -2,7 +2,7 @@ const joiToSwagger = require('joi-to-swagger');
 const {
   registrationSchema,
   loginSchema
-} = require('./src/models/requestValidation/authSchema');
+} = require('./src/validators/requestValidation/authSchema');
 
 /**
  * =====================================================
