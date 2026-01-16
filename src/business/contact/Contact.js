@@ -1,9 +1,12 @@
 const ValidationException = require('../../exceptions/ValidationException');
 const NotFoundException = require('../../exceptions/NotFoundException');
 const { validateUser } = require('../../helpers/validationHelper');
+const fs = require('node:fs');
+
 class ContactBusiness {
-    constructor(contactRepository) {
+    constructor(contactRepository, blobService) {
         this.contactRepository = contactRepository;
+        this.blobService = blobService;
     }
 
     async createContact(userId, contactData) {
@@ -50,6 +53,23 @@ class ContactBusiness {
     async deleteContactById(contactId, userId) {
         validateUser(userId);
         return this.contactRepository.deleteContactById(contactId, userId);
+    }
+
+    async uploadAvatar(userId, contactId, file){
+        validateUser(userId);
+        if(!file){
+            throw new NotFoundException("Image");
+        }
+        const blobName = `avatars/${userId}-${contactId}.png`;
+        const imageUrl = await this.blobService.uploadStream(
+            file.path,
+            blobName,
+            file.mimetype
+        )
+        fs.unlinkSync(file.path)
+        return {
+            "avatarUrl":imageUrl
+        };
     }
 }
 

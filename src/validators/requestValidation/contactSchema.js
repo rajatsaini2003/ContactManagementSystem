@@ -8,7 +8,7 @@ const createContactSchema = Joi.object({
     company: Joi.string().trim().max(100).allow(null, ''),
     jobTitle: Joi.string().trim().max(100).allow(null, ''),
     notes: Joi.string().allow(null, ''),
-    avatarUrl: Joi.string().uri().max(255).allow(null, ''),
+    avatarUrl: Joi.string().uri().allow(null, ''),
     isFavorite: Joi.boolean().default(false),
 
     phones: Joi.array().items(phoneSchema).min(1).required(),
@@ -26,7 +26,7 @@ const updateContactSchema = Joi.object({
     company: Joi.string().trim().max(100).allow(null, "").optional(),
     jobTitle: Joi.string().trim().max(100).allow(null, "").optional(),
     notes: Joi.string().allow(null, "").optional(),
-    avatarUrl: Joi.string().uri().max(255).allow(null, "").optional(),
+    avatarUrl: Joi.string().uri().allow(null, "").optional(),
     isFavorite: Joi.boolean().default(false),
 }).min(1);
 

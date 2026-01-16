@@ -53,10 +53,21 @@ const deleteContactById = async (req, res, next) => {
   }
 };
 
+const uploadAvatar = async (req, res, next) => {
+    try {
+        const result = await contactBL.uploadAvatar(req.user.sub, req.params.id, req.file);
+        await contactBL.updateContactById(req.user.sub, req.params.id, result)
+        sendSuccessResponse(res, StatusCodes.OK, "Image Uploaded Successfully", result);
+    } catch (error) {
+        next(error)
+    }
+}
+
 module.exports = {
   createContact,
   getAllContacts,
   getContactById,
   updateContactById,
-  deleteContactById
+  deleteContactById,
+  uploadAvatar
 };

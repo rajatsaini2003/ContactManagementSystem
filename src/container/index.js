@@ -5,6 +5,9 @@ const PhoneRepository = require('../repositories/contact/phoneRepository');
 const EmailRepository = require('../repositories/contact/emailRepository');
 const AddressRepository = require('../repositories/contact/addressRepository');
 
+//Service
+const BlobService = require('../utilities/azureBlobService');
+
 // Business Logic
 const AuthBusinessLogic = require('../business/auth/AuthBusinessLogic')
 const ContactBusinessLogic = require('../business/contact/Contact');
@@ -22,9 +25,12 @@ const phoneRepository = new PhoneRepository(sequelize);
 const emailRepository = new EmailRepository(sequelize);
 const addressRepository = new AddressRepository(sequelize);
 
+//service Instances
+const blobService = new BlobService();
+
 // Business Logic instances
 const authBL = new AuthBusinessLogic(userRepository)
-const contactBL = new ContactBusinessLogic(contactRepository);
+const contactBL = new ContactBusinessLogic(contactRepository, blobService);
 const contactPhoneBL = new ContactPhoneBusinessLogic(phoneRepository);
 const contactEmailBL = new ContactEmailBusinessLogic(emailRepository);
 const contactAddressBL = new ContactAddressBusinessLogic(addressRepository);

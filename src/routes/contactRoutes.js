@@ -1,7 +1,10 @@
 const express = require('express')
 const router = express.Router();
+const avatarUpload = require('../middleware/fileUpload');
 
-const {createContact, getAllContacts,getContactById, updateContactById, deleteContactById, 
+const {createContact, getAllContacts,
+    getContactById, updateContactById, 
+    deleteContactById, uploadAvatar
 } = require('../controllers/contact/contactController');
 
 const {addContactPhone, updateContactPhone, deleteContactPhone    
@@ -41,5 +44,9 @@ router.delete('/deleteContactEmail/:id', deleteContactEmail );
 router.post('/addContactAddress/:id', addAddressSchemaValidator,addContactAddress);
 router.patch('/updateContactAddress/:id', updateAddressSchemaValidator, updateContactAddress);
 router.delete('/deleteContactAddress/:id', deleteContactAddress);
+
+//Avatar 
+router.post('/avatar/:id', avatarUpload.single('file') , uploadAvatar)
+
 
 module.exports = router;

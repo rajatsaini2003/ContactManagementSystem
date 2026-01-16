@@ -42,7 +42,7 @@ const Contact = sequelize.define(
             defaultValue: false
         },
         avatarUrl: {
-            type: DataTypes.STRING(255)
+            type: DataTypes.TEXT
         }
         
     },
