@@ -1,10 +1,11 @@
 const express = require('express')
 const router = express.Router();
-const avatarUpload = require('../middleware/fileUpload');
+const {avatarUpload, importFileUpload} = require('../middleware/fileUpload');
 
 const {createContact, getAllContacts,
     getContactById, updateContactById, 
-    deleteContactById, uploadAvatar
+    deleteContactById, uploadAvatar,
+    bulkImport, getImportJob
 } = require('../controllers/contact/contactController');
 
 const {addContactPhone, updateContactPhone, deleteContactPhone    
@@ -15,6 +16,7 @@ const {addContactEmail, updateContactEmail, deleteContactEmail
 
 const {addContactAddress, updateContactAddress, deleteContactAddress
 }  = require('../controllers/contact/contactAddressController')
+
 
 const {
     createContactSchemaValidator, updateContactSchemaValidator,
@@ -46,7 +48,10 @@ router.patch('/updateContactAddress/:id', updateAddressSchemaValidator, updateCo
 router.delete('/deleteContactAddress/:id', deleteContactAddress);
 
 //Avatar 
-router.post('/avatar/:id', avatarUpload.single('file') , uploadAvatar)
+router.post('/avatar/:id', avatarUpload.single('file') , uploadAvatar);
 
+// import 
+router.post('/import',importFileUpload.single('file'), bulkImport)
+router.get('/import-job/:id', getImportJob)
 
 module.exports = router;

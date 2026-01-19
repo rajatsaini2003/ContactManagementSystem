@@ -5,7 +5,7 @@ const emailSchema = Joi.object({
         .valid('primary', 'secondary', 'work', 'personal', 'other')
         .required(),
     
-    email: Joi.string()
+    emailAddress: Joi.string()
         .email()
         .max(255)
         .required()
@@ -16,7 +16,7 @@ const updateEmailSchema = Joi.object({
         .valid('primary', 'secondary', 'work', 'personal', 'other')
         .required(),
     
-    email: Joi.string()
+    emailAddress: Joi.string()
         .email()
         .max(255)
         .required()

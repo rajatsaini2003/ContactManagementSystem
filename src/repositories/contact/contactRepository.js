@@ -4,8 +4,9 @@ const userQueries = require('../../utilities/sqlQueries/userQueries')
 const NotFoundException = require('../../exceptions/NotFoundException');
 const phoneQueries = require("../../utilities/sqlQueries/phoneQueries");
 const addressQueries = require("../../utilities/sqlQueries/addressQueries");
-const emailQueries = require('../../utilities/sqlQueries/emailQueries')
+const emailQueries = require('../../utilities/sqlQueries/emailQueries');
 const categoryQueries  = require("../../utilities/sqlQueries/categoryQueries");
+const logger = require('../../logger/index')
 class ContactRepository {
     constructor(sequelize) {
         this.sequelize = sequelize;
@@ -264,10 +265,8 @@ class ContactRepository {
             type: QueryTypes.DELETE
             }
         );
-        console.log(rows)
         return rows?.[0] || null;
     }
-
 }
 
 module.exports = ContactRepository;

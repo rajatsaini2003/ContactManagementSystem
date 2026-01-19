@@ -181,7 +181,34 @@ const contactQueries = {
         OUTPUT DELETED.*
         WHERE id = :contactId
         AND userId = :userId;
+    `,
+    CREATE_IMPORT_JOB: `
+      INSERT INTO importJobs (
+        userId,
+        filePath,
+        status,
+        totalRows,
+        processedRows,
+        failedRows
+      )
+      OUTPUT
+        INSERTED.id,
+        INSERTED.userId,
+        INSERTED.status,
+        INSERTED.createdAt
+      VALUES (
+        :userId,
+        :filePath,
+        'PENDING',
+        NULL,
+        0,
+        0
+      );
+    `,
+    GET_JOB_BY_ID: `
+      SELECT * FROM importJobs WHERE id = :jobId AND userId = :userId
     `
+
 };
 
 module.exports = contactQueries

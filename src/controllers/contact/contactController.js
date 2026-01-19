@@ -56,11 +56,29 @@ const deleteContactById = async (req, res, next) => {
 const uploadAvatar = async (req, res, next) => {
     try {
         const result = await contactBL.uploadAvatar(req.user.sub, req.params.id, req.file);
-        await contactBL.updateContactById(req.user.sub, req.params.id, result)
+        await contactBL.updateContactById(req.user.sub, req.params.id, result);
         sendSuccessResponse(res, StatusCodes.OK, "Image Uploaded Successfully", result);
-    } catch (error) {
-        next(error)
+    } catch (err) {
+        next(err);
     }
+}
+
+const bulkImport = async (req, res, next) => {
+  try {
+    const result = await contactBL.bulkImport(req.user.sub, req.file);
+    sendSuccessResponse(res, StatusCodes.ACCEPTED, "Import Request Has Been Accepted", result)
+  } catch (err) {
+    next(err);
+  }
+}
+
+const getImportJob = async (req, res, next) => {
+  try {
+    const result = await contactBL.getImportJob(req.user.sub, req.params.id);
+    sendSuccessResponse(res, StatusCodes.OK, "Import Job Fetched Successfully", result)
+  } catch (err) {
+    next(err);
+  }
 }
 
 module.exports = {
@@ -69,5 +87,7 @@ module.exports = {
   getContactById,
   updateContactById,
   deleteContactById,
-  uploadAvatar
+  uploadAvatar,
+  bulkImport,
+  getImportJob
 };

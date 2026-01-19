@@ -2,11 +2,11 @@ const ValidationException = require('../../exceptions/ValidationException');
 const NotFoundException = require('../../exceptions/NotFoundException');
 const { validateUser } = require('../../helpers/validationHelper');
 const fs = require('node:fs');
-
 class ContactBusiness {
-    constructor(contactRepository, blobService) {
+    constructor(contactRepository, blobService, importJobRepository) {
         this.contactRepository = contactRepository;
         this.blobService = blobService;
+        this.importJobRepository = importJobRepository;
     }
 
     async createContact(userId, contactData) {
@@ -71,6 +71,29 @@ class ContactBusiness {
             "avatarUrl":imageUrl
         };
     }
+
+    async bulkImport(userId, file) {
+        validateUser(userId);
+
+        if (!file) {
+            throw new NotFoundException("Import file");
+        }
+        const job = await this.importJobRepository.create({
+            userId,
+            filePath: file.path
+        });
+        return {jobId: job.id}
+    }
+  
+    async getImportJob(userId, jobId){
+        validateUser(userId);
+        const result = await this.importJobRepository.getImportJob(userId, jobId);
+        if(!result){
+            throw new NotFoundException('Import Job');
+        }
+        return result
+    }
+
 }
 
 module.exports = ContactBusiness;
