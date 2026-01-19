@@ -109,6 +109,15 @@ let shouldRun = true;
 
 async function startWorker() {
     logger.info('Import worker started');
+    process.on('SIGTERM', () => {
+      logger.info('SIGTERM received. Shutting down worker...');
+      shouldRun = false;
+    });
+    
+    process.on('SIGINT', () => {
+      logger.info('SIGINT received. Shutting down worker...');
+      shouldRun = false;
+    });
     
     try {
     await sequelize.authenticate();
@@ -119,15 +128,6 @@ async function startWorker() {
   }
 
   while (shouldRun) {
-      process.on('SIGTERM', () => {
-        logger.info('SIGTERM received. Shutting down worker...');
-        shouldRun = false;
-      });
-      
-      process.on('SIGINT', () => {
-        logger.info('SIGINT received. Shutting down worker...');
-        shouldRun = false;
-      });
     try {
       const job = await importJobRepository.lockNextPendingJob();
 

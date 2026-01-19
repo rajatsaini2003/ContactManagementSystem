@@ -88,6 +88,69 @@ const contactQueries = {
       OFFSET :offset ROWS
       FETCH NEXT :limit ROWS ONLY;
     `,
+    GET_ALL_CONTACTS_FOR_EXPORT: `
+      SELECT
+        c.id,
+        c.userId,
+        c.firstName,
+        c.lastName,
+        c.company,
+        c.jobTitle,
+        c.notes,
+        c.isFavorite,
+        c.avatarUrl,
+
+        ISNULL((
+          SELECT
+            cp.id,
+            cp.phoneType,
+            cp.phoneNumber,
+            cp.isPrimary
+          FROM contactPhones cp
+          WHERE cp.contactId = c.id
+          FOR JSON PATH
+        ), '[]') AS phones,
+
+        ISNULL((
+          SELECT
+            ce.id,
+            ce.emailType,
+            ce.emailAddress
+          FROM contactEmails ce
+          WHERE ce.contactId = c.id
+          FOR JSON PATH
+        ), '[]') AS emails,
+
+        ISNULL((
+          SELECT
+            ca.id,
+            ca.addressType,
+            ca.streetAddress,
+            ca.streetAddress2,
+            ca.city,
+            ca.stateProvince,
+            ca.postalCode,
+            ca.country
+          FROM contactAddresses ca
+          WHERE ca.contactId = c.id
+          FOR JSON PATH
+        ), '[]') AS addresses,
+
+        ISNULL((
+          SELECT
+            cat.id,
+            cat.name,
+            cat.color
+          FROM contactCategories cc
+          JOIN categories cat ON cat.id = cc.categoryId
+          WHERE cc.contactId = c.id
+          FOR JSON PATH
+        ), '[]') AS categories
+
+      FROM contacts c
+      WHERE c.userId = :userId
+      ORDER BY c.createdAt DESC;
+    `,
     GET_CONTACTS_COUNT: `
     SELECT COUNT(*) AS totalCount
     FROM contacts

@@ -5,7 +5,7 @@ const {avatarUpload, importFileUpload} = require('../middleware/fileUpload');
 const {createContact, getAllContacts,
     getContactById, updateContactById, 
     deleteContactById, uploadAvatar,
-    bulkImport, getImportJob
+    bulkImport, getImportJob, getContactCSV
 } = require('../controllers/contact/contactController');
 
 const {addContactPhone, updateContactPhone, deleteContactPhone    
@@ -53,5 +53,7 @@ router.post('/avatar/:id', avatarUpload.single('file') , uploadAvatar);
 // import 
 router.post('/import',importFileUpload.single('file'), bulkImport)
 router.get('/import-job/:id', getImportJob)
+
+router.get('/export', getContactCSV);
 
 module.exports = router;

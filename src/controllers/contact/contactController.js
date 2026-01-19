@@ -2,7 +2,7 @@ const { StatusCodes } = require('http-status-codes');
 const sendSuccessResponse = require('../../utilities/successResponse');
 const logger = require('../../logger');
 const { contactBL } = require('../../container');
-
+const {streamContactsToCsv} = require('../../utilities/csvExporter')
 const createContact = async (req, res, next) => {
   try {
     const result = await contactBL.createContact(req.user.sub, req.body);
@@ -81,6 +81,21 @@ const getImportJob = async (req, res, next) => {
   }
 }
 
+const getContactCSV = async (req, res, next) => {
+  try {
+    const result = await contactBL.getContactCSV(req.user.sub);
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename="contacts-export.csv"'
+    );
+
+    streamContactsToCsv(result, res);
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   createContact,
   getAllContacts,
@@ -89,5 +104,6 @@ module.exports = {
   deleteContactById,
   uploadAvatar,
   bulkImport,
-  getImportJob
+  getImportJob,
+  getContactCSV
 };

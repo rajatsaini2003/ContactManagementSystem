@@ -6,7 +6,7 @@ const phoneQueries = require("../../utilities/sqlQueries/phoneQueries");
 const addressQueries = require("../../utilities/sqlQueries/addressQueries");
 const emailQueries = require('../../utilities/sqlQueries/emailQueries');
 const categoryQueries  = require("../../utilities/sqlQueries/categoryQueries");
-const logger = require('../../logger/index')
+const transformContactsForExport = require('../../helpers/transformContactsForExport');
 class ContactRepository {
     constructor(sequelize) {
         this.sequelize = sequelize;
@@ -190,6 +190,29 @@ class ContactRepository {
                 totalPages: Math.ceil(totalCount / limit)
             }
         };
+    }
+
+    async getAllContactsForExport(userId){
+        
+        // Get paginated contacts
+        const [rows] = await this.sequelize.query(
+            contactQueries.GET_ALL_CONTACTS_FOR_EXPORT,
+            {
+                replacements: { 
+                    userId: userId,
+                }
+            }
+        );
+
+        const parsed = rows.map(row => ({
+            ...row,
+            phones: row.phones ? JSON.parse(row.phones) : [],
+            emails: row.emails ? JSON.parse(row.emails) : [],
+            addresses: row.addresses ? JSON.parse(row.addresses) : [],
+            categories: row.categories ? JSON.parse(row.categories) : []
+        }));
+        const transformedContacts = transformContactsForExport(parsed)
+        return transformedContacts;
     }
 
     async getContactById(userId, contactId){
