@@ -268,10 +268,35 @@ const contactQueries = {
         0
       );
     `,
-    GET_JOB_BY_ID: `
-      SELECT * FROM importJobs WHERE id = :jobId AND userId = :userId
-    `
-
+  
+   SEARCH: `
+    SELECT
+      id,
+      firstname,
+      lastname,
+      company
+    FROM contacts
+    WHERE userId = :userId
+      AND (
+        firstname LIKE :keyword
+        OR company LIKE :keyword
+      )
+  `,
+  FILTER_BY_CATEGORY:`
+  SELECT DISTINCT c.id, c.firstName, c.lastName, company
+  FROM contacts c
+  INNER JOIN contactCategories cc
+    ON cc.contactId = c.id
+  WHERE cc.categoryId = :categoryId
+    AND c.userId = :userId;
+`,
+  FIND_DUPLICATE: `
+      SELECT TOP 1 c.id 
+      FROM contacts c
+      INNER JOIN contactPhones cp ON c.id = cp.contactId
+      WHERE cp.phoneNumber = :primaryPhone 
+      AND c.userId = :userId
+  `
 };
 
 module.exports = contactQueries

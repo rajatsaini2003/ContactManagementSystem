@@ -7,7 +7,7 @@ const registrationSchema = Joi.object({
 })
 
 const loginSchema = Joi.object({
-    email: Joi.string().trim().email().example("Akon Bkon"),
+    email: Joi.string().trim().email().example("user@email.com"),
     password: Joi.string().trim().min(8).required().example("123$456#")
 })
 

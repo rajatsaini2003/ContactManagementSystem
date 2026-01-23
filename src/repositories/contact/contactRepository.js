@@ -1,7 +1,7 @@
 const { QueryTypes } = require("sequelize");
 const contactQueries = require('../../utilities/sqlQueries/contactQueries');
-const userQueries = require('../../utilities/sqlQueries/userQueries')
 const NotFoundException = require('../../exceptions/NotFoundException');
+const ValidationException = require('../../exceptions/ValidationException');
 const phoneQueries = require("../../utilities/sqlQueries/phoneQueries");
 const addressQueries = require("../../utilities/sqlQueries/addressQueries");
 const emailQueries = require('../../utilities/sqlQueries/emailQueries');
@@ -14,7 +14,46 @@ class ContactRepository {
     async createContact(userId, contactData) {
         const transaction = await this.sequelize.transaction();
         try {
+            const result = await this.insertIfNotDuplicate(userId, contactData, transaction);
+            await transaction.commit();
+            return result;
+        } catch (error) {
+            await transaction.rollback();
+            throw error;
+        }
+    }
+    async findDuplicate(primaryPhone, userId, transaction) {
+        if (!primaryPhone) {
+            return null;
+        }
+        
+        const [result] = await this.sequelize.query(
+            contactQueries.FIND_DUPLICATE,
+            {
+                replacements: {
+                    primaryPhone,
+                    userId
+                },
+                type: QueryTypes.SELECT,
+                transaction
+            }
+        );
+        
+        return result || null;
+    }
+    async insertIfNotDuplicate(userId, contactData, transaction) {
+            const primaryPhone = contactData.phones?.[0]?.phoneNumber;
+            const exists = await this.findDuplicate(
+                primaryPhone,
+                userId,
+                transaction
+            );
 
+            if(exists){
+                throw new ValidationException(
+                    `Contact with phone number ${primaryPhone} already exists`
+                );
+            }
             // 1 Create contact
             const [result] = await this.sequelize.query(
             contactQueries.INSERT_CONTACT,
@@ -36,9 +75,23 @@ class ContactRepository {
             // MSSQL returns inserted id like this
             const contactRes = result[0];
             const contactId = contactRes.id;
-            // 2 Phones
+            
+            // 2 Phones - validate duplicates and ensure only one primary
             let contactPhonesRes=[]
             if (contactData.phones?.length) {
+                // Check for duplicate phone numbers within the input
+                const phoneNumbers = contactData.phones.map(p => p.phoneNumber);
+                const uniquePhones = new Set(phoneNumbers);
+                if (uniquePhones.size !== phoneNumbers.length) {
+                    throw new ValidationException('Duplicate phone numbers are not allowed');
+                }
+
+                // Ensure only one phone is marked as primary
+                const primaryPhones = contactData.phones.filter(p => p.isPrimary === true);
+                if (primaryPhones.length > 1) {
+                    throw new ValidationException('Only one phone can be marked as primary');
+                }
+
                 for (const phone of contactData.phones) {
                     const [result] =await this.sequelize.query(
                     phoneQueries.INSERT_PHONE,
@@ -56,9 +109,16 @@ class ContactRepository {
                     contactPhonesRes.push(result[0])
                 }
             }
+            
+            // 3 Emails - validate duplicates
             const contactEmailRes = [];
-            // 3 Emails
             if (contactData.emails?.length) {
+                // Check for duplicate email addresses within the input
+                const emailAddresses = contactData.emails.map(e => e.emailAddress.toLowerCase());
+                const uniqueEmails = new Set(emailAddresses);
+                if (uniqueEmails.size !== emailAddresses.length) {
+                    throw new ValidationException('Duplicate email addresses are not allowed');
+                }
                 for (const email of contactData.emails) {
                     const [result] = await this.sequelize.query(
                         emailQueries.INSERT_EMAIL,
@@ -101,40 +161,42 @@ class ContactRepository {
             }
             }
 
-            // 5 Categories
+            // 5 Categories validation
             let contactCategoryRes = []
             if (contactData.categoryIds?.length) {
-            for (const categoryId of contactData.categoryIds) {
-                const [result] =await this.sequelize.query(
-                categoryQueries.INSERT_CATEGORY,
-                {
+                const categories = await this.sequelize.query(
+                    categoryQueries.VALIDATE_CATEGORIES,
+                    {
                     replacements: {
-                    contactId,
-                    categoryId
+                        categoryIds: contactData.categoryIds,
+                        userId
                     },
-                    type:QueryTypes.INSERT,
+                    type: QueryTypes.SELECT,
                     transaction
-                }
+                    }
                 );
-                contactCategoryRes.push(result[0])
-            }
+
+                if (categories.length !== contactData.categoryIds.length) {
+                    throw new ValidationException(
+                    "One or more categories are invalid or do not belong to the user"
+                    );
+                }
+                // insertion
+                for (const categoryId of contactData.categoryIds) {
+                await this.sequelize.query(
+                    categoryQueries.INSERT_CATEGORY,
+                    {
+                    replacements: { contactId, categoryId },
+                    type: QueryTypes.INSERT,
+                    transaction
+                    }
+                );
+                contactCategoryRes.push({contactId,categoryId});
+    
+                }
             }
 
-           // 6 Audit log
-            await this.sequelize.query(
-            userQueries.INSERT_USER_ACTIVITY_LOG,
-            {
-                replacements: {
-                userId,
-                actionType: 'create',
-                entityType: 'contact',
-                entityId: contactId
-                },
-                type:QueryTypes.INSERT,
-                transaction
-            }
-            );
-            await transaction.commit();
+
             return {
                 ...contactRes,
                 phones:contactPhonesRes,
@@ -142,11 +204,8 @@ class ContactRepository {
                 addresses: contactAddressRes,
                 categories: contactCategoryRes,
             };
-        } catch(error){
-            await transaction.rollback();
-            throw error;
-        }
-    }
+    } 
+
 
     async getAllContacts(userId, page, limit){
         const offset = (page - 1) * limit;
@@ -257,18 +316,6 @@ class ContactRepository {
                     },
                 }
             )
-            await this.sequelize.query(
-                userQueries.INSERT_USER_ACTIVITY_LOG,
-                {
-                    replacements: {
-                        userId,
-                        actionType: 'update',
-                        entityType: 'contact',
-                        entityId: contactId
-                    },
-                    transaction
-                }
-            );
             await transaction.commit();
             return result[0];
         } catch (error) {
@@ -284,12 +331,35 @@ class ContactRepository {
             replacements: {
                 contactId,
                 userId
-            },
-            type: QueryTypes.DELETE
+            }
             }
         );
-        return rows?.[0] || null;
+        return rows.length > 0;
     }
+
+    async search(userId, keyword) {
+        const rows = await this.sequelize.query(
+            contactQueries.SEARCH,
+            {
+            replacements: {
+                userId,
+                keyword: `${keyword}%`
+            },
+            type: QueryTypes.SELECT
+            }
+        );
+        return rows; 
+    }
+    async filterByCategory(userId, categoryId){
+        const rows = await this.sequelize.query(
+            contactQueries.FILTER_BY_CATEGORY,{
+                replacements:{userId, categoryId},
+                type:QueryTypes.SELECT
+            }
+        )
+        return rows;
+    }
+
 }
 
 module.exports = ContactRepository;

@@ -3,6 +3,7 @@ const { QueryTypes } = require("sequelize");
 const emailQueries = require('../../utilities/sqlQueries/emailQueries')
 const contactQueries = require('../../utilities/sqlQueries/contactQueries')
 const NotFoundException = require('../../exceptions/NotFoundException');
+const ValidationException = require('../../exceptions/ValidationException');
 const SecurityException = require("../../exceptions/SecurityException");
 class EmailRepository {
     constructor(sequelize) {
@@ -24,6 +25,25 @@ class EmailRepository {
 
             if (!contact.length) {
             throw new NotFoundException("Contact");
+            }
+
+            // Check for duplicate email address
+            const [duplicate] = await this.sequelize.query(
+                emailQueries.FIND_DUPLICATE_EMAIL,
+                {
+                    replacements: { 
+                        contactId, 
+                        emailAddress: emailData.emailAddress 
+                    },
+                    type: QueryTypes.SELECT,
+                    transaction
+                }
+            );
+
+            if (duplicate) {
+                throw new ValidationException(
+                    `Email address ${emailData.emailAddress} already exists for this contact`
+                );
             }
 
             const [email] = await this.sequelize.query(
@@ -48,7 +68,7 @@ class EmailRepository {
     }
 
 
-    async updateEmail(contactId, emailData, userId) {
+    async updateEmail(contactId, emailId, emailData, userId) {
         const transaction = await this.sequelize.transaction();
 
         try {
@@ -56,7 +76,7 @@ class EmailRepository {
             emailQueries.GET_EMAIL_WITH_CONTACT,
             {
                 replacements: {
-                emailId: emailData.emailId,
+                emailId: emailId,
                 contactId
                 },
                 type: QueryTypes.SELECT,
@@ -87,7 +107,7 @@ class EmailRepository {
             emailQueries.UPDATE_EMAIL,
             {
                 replacements: {
-                emailId: emailData.emailId?? null,
+                emailId: emailId,
                 emailType: emailData.emailType?? null,
                 emailAddress: emailData.emailAddress?? null
                 },

@@ -1,8 +1,7 @@
 const multer = require('multer');
 const path = require('node:path');
 const fs = require('node:fs');
-const AppError = require('../exceptions/AppError');
-const { StatusCodes } = require('http-status-codes');
+const ValidationException = require('../exceptions/ValidationException');
 
 const ensureDir = (dirPath) => {
     if (!fs.existsSync(dirPath)) {
@@ -36,7 +35,7 @@ const importStorage = multer.diskStorage({
 const imageFileFilter = (req, file, cb) => {
     if (!file.mimetype.startsWith('image/')) {
         return cb(
-            new AppError('Only image files are allowed', StatusCodes.BAD_REQUEST),
+            new ValidationException('Only image files are allowed'),
             false
         );
     }
@@ -44,22 +43,17 @@ const imageFileFilter = (req, file, cb) => {
 };
 
 const importFileFilter = (req, file, cb) => {
-    const allowedExtensions = ['.csv', '.xls', '.xlsx'];
+    const allowedExtensions = ['.csv'];
     const allowedMimeTypes = [
         'text/csv',
-        'application/csv',
-        'application/vnd.ms-excel',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        'application/csv'
     ];
 
     const ext = path.extname(file.originalname).toLowerCase();
 
     if (!allowedExtensions.includes(ext) || !allowedMimeTypes.includes(file.mimetype)) {
         return cb(
-            new AppError(
-                'Only CSV or Excel files (.csv, .xls, .xlsx) are allowed',
-                StatusCodes.BAD_REQUEST
-            ),
+            new ValidationException('Only CSV files (.csv) are allowed'),
             false
         );
     }

@@ -20,14 +20,18 @@ const userQueries ={
       user_id,
       action_type,
       entity_type,
-      entity_id
+      entity_id,
+      details,
+      ip_address
     )
     OUTPUT INSERTED.*
     VALUES (
       :userId,
       :actionType,
       :entityType,
-      :entityId
+      :entityId,
+      :description,
+      :ipAddress
     );
   `
 }

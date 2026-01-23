@@ -21,6 +21,7 @@ const updateContactPhone = async (req, res, next) => {
     try {
         const result = await contactPhoneBL.updatePhone(
             req.params.id,
+            req.params.phoneId,
             req.body,
             req.user.sub
         );
@@ -33,12 +34,12 @@ const updateContactPhone = async (req, res, next) => {
 
 const deleteContactPhone = async (req, res, next) => {
     try {
-        const result = await contactPhoneBL.deletePhone(
+        await contactPhoneBL.deletePhone(
             req.params.id,
-            req.body.phoneId,
+            req.params.phoneId,
             req.user.sub
         );
-        sendSuccessResponse(res, StatusCodes.OK, "Phone Number Deleted Successfully", result);
+        sendSuccessResponse(res, StatusCodes.OK, "Phone Number Deleted Successfully");
         logger.info(`Phone Number deleted for user: ${req.user.sub}`);
     } catch (err) {
         next(err);

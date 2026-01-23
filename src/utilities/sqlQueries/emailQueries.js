@@ -15,6 +15,10 @@ const emailQueries = {
     GET_EMAIL_WITH_CONTACT: `
     SELECT id FROM contactEmails WHERE id = :emailId AND contactId = :contactId
     `,
+    FIND_DUPLICATE_EMAIL: `
+    SELECT TOP 1 id FROM contactEmails 
+    WHERE contactId = :contactId AND emailAddress = :emailAddress
+    `,
     UPDATE_EMAIL:`
     UPDATE contactEmails
     SET

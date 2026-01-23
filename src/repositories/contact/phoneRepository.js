@@ -2,6 +2,7 @@ const { QueryTypes } = require("sequelize");
 const phoneQueries = require('../../utilities/sqlQueries/phoneQueries')
 const contactQueries = require('../../utilities/sqlQueries/contactQueries')
 const NotFoundException = require('../../exceptions/NotFoundException');
+const ValidationException = require('../../exceptions/ValidationException');
 const SecurityException = require("../../exceptions/SecurityException");
 const { StatusCodes } = require("http-status-codes");
 class PhoneRepository {   
@@ -26,6 +27,37 @@ class PhoneRepository {
                 throw new NotFoundException('Contact not found or unauthorized');
             }
 
+            // Check for duplicate phone number
+            const [duplicate] = await this.sequelize.query(
+                phoneQueries.FIND_DUPLICATE_PHONE,
+                {
+                    replacements: { 
+                        contactId, 
+                        phoneNumber: phoneData.phoneNumber 
+                    },
+                    type: QueryTypes.SELECT,
+                    transaction
+                }
+            );
+
+            if (duplicate) {
+                throw new ValidationException(
+                    `Phone number ${phoneData.phoneNumber} already exists for this contact`
+                );
+            }
+
+            // If adding as primary, unset existing primary phones
+            if (phoneData.isPrimary) {
+                await this.sequelize.query(
+                    phoneQueries.UNSET_PRIMARY_PHONES,
+                    {
+                        replacements: { contactId },
+                        type: QueryTypes.UPDATE,
+                        transaction
+                    }
+                );
+            }
+
             // Insert phone
             const [phone] = await this.sequelize.query(phoneQueries.INSERT_PHONE, {
                 replacements: {
@@ -45,13 +77,13 @@ class PhoneRepository {
         }
     }
 
-    async updatePhone(contactId, phoneData, userId) {
+    async updatePhone(contactId, phoneId, phoneData, userId) {
         const transaction = await this.sequelize.transaction();
 
         try {
             // Verify phone exists and belongs to user's contact
             const [phone] = await this.sequelize.query(phoneQueries.GET_PHONE_WITH_CONTACT, {
-                replacements: { phoneId:phoneData.phoneId , contactId},
+                replacements: { phoneId: phoneId , contactId},
                 type: QueryTypes.SELECT,
                 transaction
             });
@@ -71,14 +103,25 @@ class PhoneRepository {
                 throw new SecurityException("Phone Does Not Belongs to user's contact", StatusCodes.UNAUTHORIZED);
             }
 
+            // If setting as primary, unset existing primary phones (excluding current phone)
+            if (phoneData.isPrimary === true) {
+                await this.sequelize.query(
+                    phoneQueries.UNSET_PRIMARY_PHONES,
+                    {
+                        replacements: { contactId },
+                        type: QueryTypes.UPDATE,
+                        transaction
+                    }
+                );
+            }
 
             // Update phone
             const [updatedPhone] = await this.sequelize.query(phoneQueries.UPDATE_PHONE, {
                 replacements: {
-                    phoneId:phoneData.phoneId,
+                    phoneId:phoneId,
                     phoneType: phoneData.phoneType?? null,
                     phoneNumber: phoneData.phoneNumber?? null,
-                    isPrimary: phoneData.isPrimary || false
+                    isPrimary: phoneData.isPrimary ?? null
                 },
                 type: QueryTypes.UPDATE,
                 transaction

@@ -1,7 +1,8 @@
 const jwt = require("jsonwebtoken");
 const SecurityException = require("../exceptions/SecurityException");
 const { StatusCodes } = require("http-status-codes");
-
+const {ROLES} = require('../helpers/roleConstant');
+const logger = require("../logger");
 
 // Load and validate secrets on startup
 const JWT_SECRET_ACCESS = process.env.JWT_SECRET_ACCESS;
@@ -28,9 +29,41 @@ const Auth = (req, res, next) => {
         req.user = decoded;
         next();
     } catch (err) {
+        if (err.name === 'TokenExpiredError') {
+            return next(new SecurityException("Token has expired", StatusCodes.UNAUTHORIZED));
+        }
+        if (err.name === 'JsonWebTokenError') {
+            return next(new SecurityException("Invalid token", StatusCodes.UNAUTHORIZED));
+        }
         next(err);
     }
 };
+
+const AdminAuth  = (req, res, next) => {
+    try {
+        const token = req.header('Authorization')?.replace("Bearer ", "");
+        if (!token) {
+            throw new SecurityException("No Token Provided", StatusCodes.FORBIDDEN);
+        }
+        const decoded = jwt.verify(token, JWT_SECRET_ACCESS);
+        if(decoded.role !==ROLES.ADMIN){
+            throw new SecurityException("You don't have Access to requested resource")
+        }
+        req.user = decoded;
+        next();
+    } catch (err) {
+        if (err.name === 'TokenExpiredError') {
+            return next(new SecurityException("Token has expired", StatusCodes.UNAUTHORIZED));
+        }
+        if (err.name === 'JsonWebTokenError') {
+            return next(new SecurityException("Invalid token", StatusCodes.UNAUTHORIZED));
+        }
+        if (err.name === 'NotBeforeError') {
+            return next(new SecurityException("Token not yet valid", StatusCodes.UNAUTHORIZED));
+        }
+        next(err);
+    }
+}
 
 // Generate access token
 function generateAccessToken(payload) {
@@ -63,6 +96,7 @@ function verifyRefreshToken(token) {
 
 module.exports = {
     Auth,
+    AdminAuth,
     generateAccessToken,
     generateRefreshToken,
     verifyRefreshToken,

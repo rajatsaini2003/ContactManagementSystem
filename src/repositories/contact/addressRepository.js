@@ -51,7 +51,7 @@ class AddressRepository {
     }
 
 
-    async updateAddress(contactId, addressData, userId) {
+    async updateAddress(contactId, addressId, addressData, userId) {
         const transaction = await this.sequelize.transaction();
 
         try {
@@ -59,7 +59,7 @@ class AddressRepository {
             addressQueries.GET_ADDRESS_WITH_CONTACT,
             {
                 replacements: {
-                addressId: addressData.addressId,
+                addressId: addressId,
                 contactId
                 },
                 type: QueryTypes.SELECT,
@@ -90,7 +90,7 @@ class AddressRepository {
             addressQueries.UPDATE_ADDRESS,
             {
                 replacements: {
-                addressId: addressData.addressId,
+                addressId: addressId,
                 addressType: addressData.addressType??null,
                 streetAddress: addressData.streetAddress ?? null,
                 streetAddress2: addressData.streetAddress2 ?? null,

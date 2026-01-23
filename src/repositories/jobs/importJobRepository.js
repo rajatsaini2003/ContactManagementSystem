@@ -30,6 +30,17 @@ class ImportJobRepository {
     );
     return rows?.[0] || null;
   }
+    async getAllImportJobs(userId) {
+    const [rows] = await this.sequelize.query(
+      jobQueries.GET_ALL_JOBS,
+      {
+        replacements: {
+          userId
+        }
+      }
+    );
+    return rows || null;
+  }
 
   async lockNextPendingJob() {
     const [rows] = await this.sequelize.query(
@@ -50,7 +61,7 @@ class ImportJobRepository {
     );
   }
 
-  async completeJob(jobId, status, totalRows, processedRows, failedRows) {
+  async completeJob(jobId, status, totalRows, processedRows, failedRows, errorFilePath) {
     await this.sequelize.query(
       jobQueries.COMPLETE_JOB,
       {
@@ -59,7 +70,8 @@ class ImportJobRepository {
           status,
           totalRows,
           processedRows,
-          failedRows
+          failedRows,
+          errorFilePath
         },
         type: QueryTypes.UPDATE
       }
@@ -75,6 +87,20 @@ class ImportJobRepository {
       }
     );
   }
+
+  async getImportErrorFile(jobId, userId) {
+    const rows = await this.sequelize.query(
+      jobQueries.GET_IMPORT_ERROR_FILE,
+      {
+        replacements: { jobId, userId },
+        type: QueryTypes.SELECT
+      }
+    );
+
+    return rows[0]?.errorFilePath || null;
+  }
+
+  
 }
 
 module.exports = ImportJobRepository;

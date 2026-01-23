@@ -19,7 +19,7 @@ function transformJson(rows){
       while(row[`phone${phoneCount}`]){
         phones.push({
           phoneType: row.phoneType ? row.phoneType :'other',
-          phoneNumber: row[`phone${phoneCount}`],
+          phoneNumber: row[`phone${phoneCount}`].trim(),
           isPrimary: phoneCount === 1
         });
         phoneCount++;

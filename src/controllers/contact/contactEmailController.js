@@ -21,6 +21,7 @@ const updateContactEmail = async (req, res, next) => {
     try {
         const result = await contactEmailBL.updateEmail(
             req.params.id,
+            req.params.emailId,
             req.body,
             req.user.sub
         );
@@ -33,12 +34,12 @@ const updateContactEmail = async (req, res, next) => {
 
 const deleteContactEmail = async (req, res, next) => {
     try {
-        const result = await contactEmailBL.deleteEmail(
+        await contactEmailBL.deleteEmail(
             req.params.id,
-            req.body.emailId,
+            req.params.emailId,
             req.user.sub
         );
-        sendSuccessResponse(res, StatusCodes.OK, "Email Deleted Successfully", result);
+        sendSuccessResponse(res, StatusCodes.OK, "Email Deleted Successfully");
         logger.info(`Email deleted for user: ${req.user.sub}`);
     } catch (err) {
         next(err);

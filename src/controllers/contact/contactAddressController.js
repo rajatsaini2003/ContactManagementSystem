@@ -21,6 +21,7 @@ const updateContactAddress = async (req, res, next) => {
     try {
         const result = await contactAddressBL.updateAddress(
             req.params.id,
+            req.params.addressId,
             req.body,
             req.user.sub
         );
@@ -33,12 +34,12 @@ const updateContactAddress = async (req, res, next) => {
 
 const deleteContactAddress = async (req, res, next) => {
     try {
-        const result = await contactAddressBL.deleteAddress(
+        await contactAddressBL.deleteAddress(
             req.params.id,
-            req.body.addressId,
+            req.params.addressId,
             req.user.sub
         );
-        sendSuccessResponse(res, StatusCodes.OK, "Address Deleted Successfully", result);
+        sendSuccessResponse(res, StatusCodes.OK, "Address Deleted Successfully");
         logger.info(`Address deleted for user: ${req.user.sub}`);
     } catch (err) {
         next(err);

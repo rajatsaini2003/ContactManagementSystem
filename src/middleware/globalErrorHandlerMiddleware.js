@@ -23,10 +23,18 @@ class GlobalErrorHandlerMiddleware {
       stack: err.stack
     });
 
+    // JSON PARSE ERROR → invalid JSON in request body
+    if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+      return res.status(StatusCodes.BAD_REQUEST).json({
+        message: "Invalid JSON format in request body",
+        errorCode: "INVALID_JSON"
+      });
+    }
+
     // VALIDATION → input validation failures
     if (err.category === "VALIDATION") {
       return res.status(StatusCodes.BAD_REQUEST).json({
-        message: err.details[0].message || err.message,
+        message: err.details?.[0]?.message || err.message,
         errorCode: err.errorCode
       });
     }
@@ -49,9 +57,9 @@ class GlobalErrorHandlerMiddleware {
  
     // SECURITY → auth / permission / tampering
     if (err.category === "SECURITY") {
-      return res.status(StatusCodes.FORBIDDEN).json({
-        message: "Unauthorized access",
-        errorCode: "SECURITY_VIOLATION"
+      return res.status(err.statusCode || StatusCodes.FORBIDDEN).json({
+        message: err.message || "Unauthorized access",
+        errorCode: err.errorCode || "SECURITY_VIOLATION"
       });
     }
  

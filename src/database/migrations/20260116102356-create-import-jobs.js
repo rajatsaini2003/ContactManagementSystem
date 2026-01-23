@@ -58,6 +58,21 @@ module.exports = {
         allowNull: true
       },
 
+      errorFilePath: {
+        type: Sequelize.STRING(500),
+        allowNull: true
+      },
+
+      fileCleanedAt: {
+        type: Sequelize.DATE,
+        allowNull: true
+      },
+
+      errorFileCleanedAt: {
+        type: Sequelize.DATE,
+        allowNull: true
+      },
+      
       createdAt: {
         type: Sequelize.DATE,
         allowNull: false,

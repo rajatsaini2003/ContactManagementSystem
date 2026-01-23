@@ -35,11 +35,11 @@ const updateAddressSchema = Joi.object({
         .valid('home', 'work', 'other')
         .required(),
     
-    street1: Joi.string()
+    streetAddress: Joi.string()
         .max(255)
         .required(),
     
-    street2: Joi.string()
+    streetAddress2: Joi.string()
         .max(255)
         .allow(null, ''),
     
@@ -47,7 +47,7 @@ const updateAddressSchema = Joi.object({
         .max(100)
         .allow(null, ''),
     
-    state: Joi.string()
+    stateProvince: Joi.string()
         .max(100)
         .allow(null, ''),
     
