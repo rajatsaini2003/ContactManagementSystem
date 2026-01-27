@@ -2,7 +2,6 @@ const jwt = require("jsonwebtoken");
 const SecurityException = require("../exceptions/SecurityException");
 const { StatusCodes } = require("http-status-codes");
 const {ROLES} = require('../helpers/roleConstant');
-const logger = require("../logger");
 
 // Load and validate secrets on startup
 const JWT_SECRET_ACCESS = process.env.JWT_SECRET_ACCESS;
@@ -99,7 +98,5 @@ module.exports = {
     AdminAuth,
     generateAccessToken,
     generateRefreshToken,
-    verifyRefreshToken,
-    JWT_SECRET_ACCESS,
-    JWT_SECRET_REFRESH
+    verifyRefreshToken
 };

@@ -1,10 +1,8 @@
 const { QueryTypes } = require("sequelize");
 const categoryQueries = require("../../utilities/sqlQueries/categoryQueries");
-const NotFoundException = require("../../exceptions/NotFoundException");
-const contactQueries = require("../../utilities/sqlQueries/contactQueries");
 
 class CategoryRepository{
-    constructor(sequelize){
+    constructor({ sequelize }){
         this.sequelize = sequelize;
     }
     async createCategory(categoryData, userId){
@@ -59,59 +57,51 @@ class CategoryRepository{
             }
         );
     }
-    async insertCategory(contactId, categoryId, userId) {
+    async getCategoryById(categoryId, userId) {
+        const [category] = await this.sequelize.query(
+            categoryQueries.GET_CATEGORY_BY_ID,
+            {
+                replacements: { categoryId, userId },
+                type: QueryTypes.SELECT
+            }
+        );
+        return category || null;
+    }
+
+    async checkContactCategory(contactId, categoryId) {
+        const [existing] = await this.sequelize.query(
+            categoryQueries.CHECK_CONTACT_CATEGORY,
+            {
+                replacements: { contactId, categoryId },
+                type: QueryTypes.SELECT
+            }
+        );
+        return existing || null;
+    }
+
+    async validateCategories(categoryIds, userId) {
+        const categories = await this.sequelize.query(
+            categoryQueries.VALIDATE_CATEGORIES,
+            {
+                replacements: {
+                    categoryIds: categoryIds,
+                    userId
+                },
+                type: QueryTypes.SELECT
+            }
+        );
+        return categories;
+    }
+
+    async insertCategory(contactId, categoryId) {
         const transaction = await this.sequelize.transaction();
         try {
-            // 1 Verify contact exists AND belongs to user
-            const contacts = await this.sequelize.query(
-                contactQueries.FIND_CONTACT_BY_ID,
-                {
-                replacements: { contactId, userId },
-                type: QueryTypes.SELECT,
-                transaction
-                }
-            );
-    
-            if (!contacts.length) {
-                throw new NotFoundException("contact");
-            }
-
-            // 2 Verify category exists AND belongs to user
-            const categories = await this.sequelize.query(
-                categoryQueries.GET_CATEGORY_BY_ID,
-                {
-                replacements: { categoryId, userId },
-                type: QueryTypes.SELECT,
-                transaction
-                }
-            );
-    
-            if (!categories.length) {
-                throw new NotFoundException("category");
-            }
-    
-            // 3 Prevent duplicate mapping
-            const existing = await this.sequelize.query(
-                categoryQueries.CHECK_CONTACT_CATEGORY,
-                {
-                replacements: { contactId, categoryId },
-                type: QueryTypes.SELECT,
-                transaction
-                }
-            );
-    
-            if (existing.length) {
-                await transaction.commit();
-                return { contactId, categoryId, message: "Category already assigned to contact" };
-            }
-    
-            // 4 Insert category mapping
             await this.sequelize.query(
                 categoryQueries.INSERT_CATEGORY,
                 {
-                replacements: { contactId, categoryId },
-                type: QueryTypes.INSERT, 
-                transaction
+                    replacements: { contactId, categoryId },
+                    type: QueryTypes.INSERT, 
+                    transaction
                 }
             );
             await transaction.commit();
@@ -121,30 +111,15 @@ class CategoryRepository{
             throw error;
         }
     }
-    async removeCategory(contactId, categoryId, userId) {
+    async removeCategory(contactId, categoryId) {
         const transaction = await this.sequelize.transaction();
         try {
-            // 1 Verify if user's contact exists
-            const contacts = await this.sequelize.query(
-                contactQueries.FIND_CONTACT_BY_ID,
-                {
-                replacements: { contactId, userId },
-                type: QueryTypes.SELECT,
-                transaction
-                }
-            );
-
-            if (!contacts.length) {
-                throw new NotFoundException("Contact not found");
-            }
-
-            // 2 Remove category mapping
             await this.sequelize.query(
                 categoryQueries.REMOVE_CATEGORY,
                 {
-                replacements: { contactId, categoryId },
-                type: QueryTypes.DELETE,
-                transaction
+                    replacements: { contactId, categoryId },
+                    type: QueryTypes.DELETE,
+                    transaction
                 }
             );
             await transaction.commit();

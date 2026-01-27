@@ -1,97 +1,41 @@
 const { QueryTypes } = require("sequelize");
 const contactQueries = require('../../utilities/sqlQueries/contactQueries');
-const NotFoundException = require('../../exceptions/NotFoundException');
-const ValidationException = require('../../exceptions/ValidationException');
 const phoneQueries = require("../../utilities/sqlQueries/phoneQueries");
 const addressQueries = require("../../utilities/sqlQueries/addressQueries");
 const emailQueries = require('../../utilities/sqlQueries/emailQueries');
 const categoryQueries  = require("../../utilities/sqlQueries/categoryQueries");
 const transformContactsForExport = require('../../helpers/transformContactsForExport');
 class ContactRepository {
-    constructor(sequelize) {
+    constructor({ sequelize }) {
         this.sequelize = sequelize;
     }
     async createContact(userId, contactData) {
         const transaction = await this.sequelize.transaction();
         try {
-            const result = await this.insertIfNotDuplicate(userId, contactData, transaction);
-            await transaction.commit();
-            return result;
-        } catch (error) {
-            await transaction.rollback();
-            throw error;
-        }
-    }
-    async findDuplicate(primaryPhone, userId, transaction) {
-        if (!primaryPhone) {
-            return null;
-        }
-        
-        const [result] = await this.sequelize.query(
-            contactQueries.FIND_DUPLICATE,
-            {
-                replacements: {
-                    primaryPhone,
-                    userId
-                },
-                type: QueryTypes.SELECT,
-                transaction
-            }
-        );
-        
-        return result || null;
-    }
-    async insertIfNotDuplicate(userId, contactData, transaction) {
-            const primaryPhone = contactData.phones?.[0]?.phoneNumber;
-            const exists = await this.findDuplicate(
-                primaryPhone,
-                userId,
-                transaction
-            );
-
-            if(exists){
-                throw new ValidationException(
-                    `Contact with phone number ${primaryPhone} already exists`
-                );
-            }
             // 1 Create contact
             const [result] = await this.sequelize.query(
-            contactQueries.INSERT_CONTACT,
-            {
-                replacements: {
-                userId,
-                firstName: contactData.firstName,
-                lastName: contactData.lastName,
-                company: contactData.company ?? null,
-                jobTitle: contactData.jobTitle ?? null,
-                notes: contactData.notes ?? null,
-                avatarUrl: contactData.avatarUrl ?? null,
-                isFavorite: contactData.isFavorite ?? false
-                },
-                transaction
-            }
+                contactQueries.INSERT_CONTACT,
+                {
+                    replacements: {
+                        userId,
+                        firstName: contactData.firstName,
+                        lastName: contactData.lastName,
+                        company: contactData.company ?? null,
+                        jobTitle: contactData.jobTitle ?? null,
+                        notes: contactData.notes ?? null,
+                        avatarUrl: contactData.avatarUrl ?? null,
+                        isFavorite: contactData.isFavorite ?? false
+                    },
+                    transaction
+                }
             );
 
-            // MSSQL returns inserted id like this
             const contactRes = result[0];
             const contactId = contactRes.id;
             
-            // 2 Phones - validate duplicates and ensure only one primary
+            // 2 Phones
             let contactPhonesRes=[]
             if (contactData.phones?.length) {
-                // Check for duplicate phone numbers within the input
-                const phoneNumbers = contactData.phones.map(p => p.phoneNumber);
-                const uniquePhones = new Set(phoneNumbers);
-                if (uniquePhones.size !== phoneNumbers.length) {
-                    throw new ValidationException('Duplicate phone numbers are not allowed');
-                }
-
-                // Ensure only one phone is marked as primary
-                const primaryPhones = contactData.phones.filter(p => p.isPrimary === true);
-                if (primaryPhones.length > 1) {
-                    throw new ValidationException('Only one phone can be marked as primary');
-                }
-
                 for (const phone of contactData.phones) {
                     const [result] =await this.sequelize.query(
                     phoneQueries.INSERT_PHONE,
@@ -110,15 +54,9 @@ class ContactRepository {
                 }
             }
             
-            // 3 Emails - validate duplicates
+            // 3 Emails
             const contactEmailRes = [];
             if (contactData.emails?.length) {
-                // Check for duplicate email addresses within the input
-                const emailAddresses = contactData.emails.map(e => e.emailAddress.toLowerCase());
-                const uniqueEmails = new Set(emailAddresses);
-                if (uniqueEmails.size !== emailAddresses.length) {
-                    throw new ValidationException('Duplicate email addresses are not allowed');
-                }
                 for (const email of contactData.emails) {
                     const [result] = await this.sequelize.query(
                         emailQueries.INSERT_EMAIL,
@@ -161,42 +99,24 @@ class ContactRepository {
             }
             }
 
-            // 5 Categories validation
+            // 5 Categories
             let contactCategoryRes = []
             if (contactData.categoryIds?.length) {
-                const categories = await this.sequelize.query(
-                    categoryQueries.VALIDATE_CATEGORIES,
-                    {
-                    replacements: {
-                        categoryIds: contactData.categoryIds,
-                        userId
-                    },
-                    type: QueryTypes.SELECT,
-                    transaction
-                    }
-                );
-
-                if (categories.length !== contactData.categoryIds.length) {
-                    throw new ValidationException(
-                    "One or more categories are invalid or do not belong to the user"
-                    );
-                }
-                // insertion
                 for (const categoryId of contactData.categoryIds) {
-                await this.sequelize.query(
-                    categoryQueries.INSERT_CATEGORY,
-                    {
-                    replacements: { contactId, categoryId },
-                    type: QueryTypes.INSERT,
-                    transaction
-                    }
-                );
-                contactCategoryRes.push({contactId,categoryId});
-    
+                    await this.sequelize.query(
+                        categoryQueries.INSERT_CATEGORY,
+                        {
+                            replacements: { contactId, categoryId },
+                            type: QueryTypes.INSERT,
+                            transaction
+                        }
+                    );
+                    contactCategoryRes.push({contactId,categoryId});
                 }
             }
 
 
+            await transaction.commit();
             return {
                 ...contactRes,
                 phones:contactPhonesRes,
@@ -204,6 +124,29 @@ class ContactRepository {
                 addresses: contactAddressRes,
                 categories: contactCategoryRes,
             };
+        } catch (error) {
+            await transaction.rollback();
+            throw error;
+        }
+    }
+
+    async findDuplicate(primaryPhone, userId) {
+        if (!primaryPhone) {
+            return null;
+        }
+        
+        const [result] = await this.sequelize.query(
+            contactQueries.FIND_DUPLICATE,
+            {
+                replacements: {
+                    primaryPhone,
+                    userId
+                },
+                type: QueryTypes.SELECT
+            }
+        );
+        
+        return result || null;
     } 
 
 
@@ -219,7 +162,7 @@ class ContactRepository {
             }
         );
         const totalCount = countResult.totalCount;
-        
+        console.log(userId)
         // Get paginated contacts
         const [rows] = await this.sequelize.query(
             contactQueries.GET_ALL_CONTACTS,
@@ -285,7 +228,7 @@ class ContactRepository {
             }
         )
         if(!rows[0]){
-            throw new NotFoundException("Contact")
+            return null;
         }
         const parsed = {
         ...rows[0],
@@ -343,7 +286,7 @@ class ContactRepository {
             {
             replacements: {
                 userId,
-                keyword: `${keyword}%`
+                keyword: keyword
             },
             type: QueryTypes.SELECT
             }

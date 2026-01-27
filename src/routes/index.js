@@ -6,11 +6,12 @@ const adminRoutes = require('./adminRoutes');
 const categoryRoutes = require('./categoryRoutes');
 const router = express.Router();
 const {Auth, AdminAuth} = require('../middleware/auth');
+const { authLimiter, apiLimiter } = require("../middleware/rateLimiter");
 
 router.use('/', helloWorldRoute);
 
-router.use('/auth', authRoutes);
-router.use('/contact', Auth, contactRoutes);
-router.use('/admin', AdminAuth, adminRoutes);
-router.use('/category', Auth, categoryRoutes);
+router.use('/auth', authLimiter, authRoutes);
+router.use('/contact', apiLimiter, Auth, contactRoutes);
+router.use('/admin', apiLimiter,  AdminAuth, adminRoutes);
+router.use('/category', apiLimiter, Auth, categoryRoutes);
 module.exports = router

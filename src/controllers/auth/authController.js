@@ -1,9 +1,9 @@
-const {authBL} = require('../../container/index.js')
 const sendSuccessResponse = require('../../utilities/successResponse.js')
 const { StatusCodes, ReasonPhrases } = require('http-status-codes')
 const logger = require('../../logger/index.js');
 const register = async (req, res, next) => {
     try {
+        const authBL = req.container.resolve('authBL');
         const registerData = req.body;
         const result = await authBL.register(registerData);
         sendSuccessResponse(res, StatusCodes.CREATED,ReasonPhrases.CREATED, result)
@@ -14,6 +14,7 @@ const register = async (req, res, next) => {
 }
 const login = async (req, res, next) => {
     try {
+        const authBL = req.container.resolve('authBL');
         const loginData = req.body;
         const {result, refreshToken} = await authBL.login(loginData);
         res.cookie("refreshToken", refreshToken, {
@@ -31,6 +32,7 @@ const login = async (req, res, next) => {
 
 const logout = async (req, res, next) => {
     try {
+        const authBL = req.container.resolve('authBL');
         const result = await authBL.logout(req.user.sub);
         res.clearCookie("refreshToken", {
             sameSite: "None",
@@ -46,6 +48,7 @@ const logout = async (req, res, next) => {
 
 const refreshToken = async (req, res, next) => {
     try {
+        const authBL = req.container.resolve('authBL');
         // Refresh token is validated and attached by middleware
         const result = await authBL.refreshToken(req.refreshToken);
         

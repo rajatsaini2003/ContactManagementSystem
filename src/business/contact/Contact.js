@@ -5,15 +5,67 @@ const {
   userActivityLogger,
   ACTION_TYPE_CONSTANTS
 } = require('../../helpers/userActivityLogger');
+const constantsConfig = require('../../config/constantsConfig');
 
 class ContactBusiness {
-  constructor(contactRepository, blobService, importJobRepository) {
+  constructor({ contactRepository, blobService, importJobRepository, categoryRepository }) {
     this.contactRepository = contactRepository;
     this.blobService = blobService;
     this.importJobRepository = importJobRepository;
+    this.categoryRepository = categoryRepository;
   }
 
   async createContact(userId, contactData) {
+    // Check for duplicate contact by primary phone
+    const primaryPhone = contactData.phones?.[0]?.phoneNumber;
+    if (primaryPhone) {
+      const duplicate = await this.contactRepository.findDuplicate(primaryPhone, userId);
+      if (duplicate) {
+        throw new ValidationException(
+          `Contact with phone number ${primaryPhone} already exists`
+        );
+      }
+    }
+
+    // Validate phones if provided
+    if (contactData.phones?.length) {
+      // Check for duplicate phone numbers within the input
+      const phoneNumbers = contactData.phones.map(p => p.phoneNumber);
+      const uniquePhones = new Set(phoneNumbers);
+      if (uniquePhones.size !== phoneNumbers.length) {
+        throw new ValidationException('Duplicate phone numbers are not allowed');
+      }
+
+      // Ensure only one phone is marked as primary
+      const primaryPhones = contactData.phones.filter(p => p.isPrimary === true);
+      if (primaryPhones.length > 1) {
+        throw new ValidationException('Only one phone can be marked as primary');
+      }
+    }
+
+    // Validate emails if provided
+    if (contactData.emails?.length) {
+      // Check for duplicate email addresses within the input
+      const emailAddresses = contactData.emails.map(e => e.emailAddress.toLowerCase());
+      const uniqueEmails = new Set(emailAddresses);
+      if (uniqueEmails.size !== emailAddresses.length) {
+        throw new ValidationException('Duplicate email addresses are not allowed');
+      }
+    }
+
+    // Validate categories if provided
+    if (contactData.categoryIds?.length) {
+      const categories = await this.categoryRepository.validateCategories(
+        contactData.categoryIds,
+        userId
+      );
+      if (categories.length !== contactData.categoryIds.length) {
+        throw new ValidationException(
+          'One or more categories are invalid or do not belong to the user'
+        );
+      }
+    }
+
     const contact = await this.contactRepository.createContact(
       userId,
       contactData
@@ -31,10 +83,10 @@ class ContactBusiness {
   }
 
   async getAllContacts(userId, queryData) {
-    const page = Number.parseInt(queryData.page || 1, 10);
-    const limit = Number.parseInt(queryData.limit || 10, 10);
+    const page = parseInt(queryData.page, 10) || constantsConfig.PAGINATION_DEFAULT_PAGE;
+    const limit = parseInt(queryData.limit, 10) || constantsConfig.PAGINATION_DEFAULT_LIMIT;
 
-    if (page < 1 || limit < 1 || limit > 100) {
+    if (page < 1 || limit < 1 || limit > constantsConfig.PAGINATION_MAX_LIMIT) {
       throw new ValidationException('Invalid pagination parameters');
     }
 

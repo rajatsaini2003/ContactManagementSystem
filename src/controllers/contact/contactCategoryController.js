@@ -1,10 +1,10 @@
 const { StatusCodes } = require('http-status-codes');
 const sendSuccessResponse = require('../../utilities/successResponse');
-const { categoryBL } = require('../../container');
 const logger = require('../../logger');
 
 const createCategory = async (req, res, next) => {
     try {
+        const categoryBL = req.container.resolve('categoryBL');
         const result = await categoryBL.createCategory(
             req.user.sub,
             req.body
@@ -17,6 +17,7 @@ const createCategory = async (req, res, next) => {
 };
 const getAllCategories = async (req, res, next) => {
     try {
+        const categoryBL = req.container.resolve('categoryBL');
         const result = await categoryBL.getAllCategories(
             req.user.sub
         );
@@ -29,6 +30,7 @@ const getAllCategories = async (req, res, next) => {
 
 const updateCategory = async (req, res, next) => {
     try {
+        const categoryBL = req.container.resolve('categoryBL');
         const result = await categoryBL.updateCategory(
             req.params.id,
             req.body,
@@ -43,6 +45,7 @@ const updateCategory = async (req, res, next) => {
 
 const deleteCategory = async (req, res, next) => {
     try {
+        const categoryBL = req.container.resolve('categoryBL');
         await categoryBL.deleteCategory(
             req.params.id,
             req.user.sub
@@ -56,6 +59,7 @@ const deleteCategory = async (req, res, next) => {
 
 const insertCategory = async (req, res, next) => {
     try {
+        const categoryBL = req.container.resolve('categoryBL');
         const result = await categoryBL.insertCategory(req.params.id, req.params.categoryId, req.user.sub);
         sendSuccessResponse(res, StatusCodes.OK, "Category Inserted In contact", result);
     } catch (err) {
@@ -64,6 +68,7 @@ const insertCategory = async (req, res, next) => {
 }
 const removeCategory = async (req, res, next) => {
     try {
+        const categoryBL = req.container.resolve('categoryBL');
         const result = await categoryBL.removeCategory(req.params.id, req.params.categoryId, req.user.sub);
         sendSuccessResponse(res, StatusCodes.OK, "Category Removed From contact", result);
     } catch (err) {

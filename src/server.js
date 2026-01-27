@@ -11,13 +11,24 @@ const logger = require('./logger');
 const swaggerUi = require('swagger-ui-express');
 const swaggerDocument = require('../swagger/index')
 const requestLogger = require('./middleware/morgan');
-//require('./jobs/databaseBackup')
+const container = require('./container');
+const helmet = require('helmet');
+const cors = require('cors');
 
 const app = express();
 
+// Helmet and Cors
+app.use(helmet());
+app.use(cors());
 
 // Correlation Id middleware
 app.use(correlator())
+
+// Dependency Injection Container (per-request scope)
+app.use((req, res, next) => {
+  req.container = container.createScope();
+  next();
+});
 
 // Cookie Parser
 app.use(cookieParser());
@@ -36,7 +47,7 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 app.use('/contact-management/', routes);
 
 // Error Handler Middleware
-app.use(errorHandler .handle);
+app.use(errorHandler.handle);
 
 const PORT = process.env.PORT || 3000;
 

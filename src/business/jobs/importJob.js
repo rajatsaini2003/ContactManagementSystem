@@ -10,8 +10,8 @@ const logger = require('../../logger');
 const BATCH_SIZE = 50;
 
 class ImportJob{
-    constructor(importJobRepository, contactRepository, blobService){
-        this.contactRepository = contactRepository
+    constructor({ importJobRepository, contactBL, blobService }){
+        this.contactBL = contactBL;
         this.importJobRepository = importJobRepository;
         this.blobService = blobService;
     }
@@ -81,7 +81,7 @@ class ImportJob{
       return await this.blobService.uploadErrorCSV(fileBuffer, fileName)
     }
 
-    async  processImportJob(job) {
+    async processImportJob(job) {
       logger.info(`Processing import job ${job.id}`);
 
       let processed = 0;
@@ -136,7 +136,7 @@ class ImportJob{
           // 3b. Insert contacts
           for (const { data, row } of validContacts) {
             try {
-              await this.contactRepository.createContact(job.userId, data);
+              await this.contactBL.createContact(job.userId, data);
               processed++;
             } catch (err) {
               failed++;

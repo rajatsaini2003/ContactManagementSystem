@@ -4,3 +4,4 @@ logs
 *.txt
 uploads/
 importErrors/
+CODE_REVIEW.md

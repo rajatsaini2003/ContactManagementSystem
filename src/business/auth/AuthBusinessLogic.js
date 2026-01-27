@@ -9,9 +9,10 @@ const {
 } = require('../../middleware/auth');
 const { StatusCodes } = require('http-status-codes');
 const {userActivityLogger, ACTION_TYPE_CONSTANTS} = require('../../helpers/userActivityLogger')
-
+const {BCRYPT_ROUNDS} = require('../../config/constantsConfig');
+const logger = require('../../logger');
 class AuthBusinessLogic{
-    constructor(userRepository){
+    constructor({ userRepository }){
         this.userRepository= userRepository;
     }
     async register(registerData) {
@@ -26,7 +27,7 @@ class AuthBusinessLogic{
         }
 
         // Hash password
-        const hashedPassword = await bcrypt.hash(password, 10);
+        const hashedPassword = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
         //  Create user
         const user = await this.userRepository.create({
@@ -47,15 +48,7 @@ class AuthBusinessLogic{
         };
     }
     async login(loginData) {
-        if (!loginData) {
-            throw new AppError('Invalid request payload', StatusCodes.BAD_REQUEST,"INVALID_BODY","CUSTOMER");
-        }
         const {email, password} = loginData;
-
-        // Business validation
-        if (!email || !password) {
-            throw new AppError('Email and password are required', StatusCodes.BAD_REQUEST, "ALL_FIELDS_ARE_REQUIRED","CUSTOMER");
-        }
 
         // Check if user exists
         const user = await this.userRepository.findByEmail(email);
@@ -125,6 +118,7 @@ class AuthBusinessLogic{
                 refreshToken: newRefreshToken
             };
         } catch (err) {
+            logger.error(err);
             throw new SecurityException('Invalid or expired refresh token', StatusCodes.UNAUTHORIZED);
         }
     }

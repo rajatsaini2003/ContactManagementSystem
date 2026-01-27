@@ -1,10 +1,10 @@
 const { StatusCodes } = require('http-status-codes');
 const sendSuccessResponse = require('../../utilities/successResponse');
-const { contactPhoneBL } = require('../../container');
 const logger = require('../../logger');
 
 const addContactPhone = async (req, res, next) => {
     try {
+        const contactPhoneBL = req.container.resolve('contactPhoneBL');
         const result = await contactPhoneBL.addPhone(
             req.params.id,
             req.body,
@@ -19,6 +19,7 @@ const addContactPhone = async (req, res, next) => {
 
 const updateContactPhone = async (req, res, next) => {
     try {
+        const contactPhoneBL = req.container.resolve('contactPhoneBL');
         const result = await contactPhoneBL.updatePhone(
             req.params.id,
             req.params.phoneId,
@@ -34,6 +35,7 @@ const updateContactPhone = async (req, res, next) => {
 
 const deleteContactPhone = async (req, res, next) => {
     try {
+        const contactPhoneBL = req.container.resolve('contactPhoneBL');
         await contactPhoneBL.deletePhone(
             req.params.id,
             req.params.phoneId,

@@ -1,0 +1,103 @@
+# ----------------------------
+# TRIGGERS
+# ----------------------------
+trigger:
+  branches:
+    include:
+      - main     # merge to main → pipeline runs (for deploy)
+
+pr:
+  branches:
+    include:
+      - main     # PR to main → pipeline runs (for build)
+
+pool:
+  vmImage: ubuntu-latest
+
+# ----------------------------
+# BUILD STAGE (PR + main)
+# ----------------------------
+stages:
+- stage: Build
+  displayName: Build & Lint
+  jobs:
+  - job: BuildJob
+    steps:
+    - task: NodeTool@0
+      inputs:
+        versionSpec: '24.x'
+      displayName: Install Node.js
+
+    - script: npm install
+      displayName: Install dependencies
+
+    - script: npx eslint
+      displayName: ESLint
+
+    - task: CopyFiles@2
+      inputs:
+        sourceFolder: '$(Build.SourcesDirectory)'
+        contents: |
+          src/**
+          swagger/**
+          package.json
+          package-lock.json
+        targetFolder: '$(Build.ArtifactStagingDirectory)'
+      displayName: Copy project files
+
+    - task: PublishPipelineArtifact@1
+      inputs:
+        artifactName: cms-nodejs-app
+        targetPath: '$(Build.ArtifactStagingDirectory)'
+      displayName: Publish artifact
+
+# ----------------------------
+# TEST STAGE (PR + main)
+# ----------------------------
+- stage: Test
+  displayName: Run Tests
+  dependsOn: Build
+  jobs:
+  - job: TestJob
+    steps:
+    - task: NodeTool@0
+      inputs:
+        versionSpec: '24.x'
+      displayName: Install Node.js
+
+    - script: npm install
+      displayName: Install dependencies
+
+    - script: npm test
+      displayName: Run tests
+      continueOnError: false
+
+# ----------------------------
+# DEPLOY STAGE (ONLY AFTER MERGE + APPROVAL)
+# ----------------------------
+- stage: Deploy
+  displayName: Deploy to Azure
+  dependsOn: Test
+  condition: |
+    and(
+      succeeded(),
+      eq(variables['Build.SourceBranch'], 'refs/heads/main'),
+      ne(variables['Build.Reason'], 'PullRequest')
+    )
+  jobs:
+  - deployment: DeployWebApp
+    displayName: Deploy to Azure Web App (Linux)
+    environment: 'production'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - download: current
+            artifact: cms-nodejs-app
+
+          - task: AzureWebApp@1
+            inputs:
+              azureSubscription: '91c504da-6f4f-48d8-851b-21ee7a5874a3'
+              appType: 'webAppLinux'
+              appName: 'contact-management-system'
+              package: '$(Pipeline.Workspace)/cms-nodejs-app'

@@ -5,7 +5,7 @@ class GlobalErrorHandlerMiddleware {
   constructor(env = "dev") {
     this.env = env;
   }
-  handle = (err, req, res, next) => {
+  handle = (err, req, res) => {
     this.handleError(err, req, res);
   };
  

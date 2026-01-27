@@ -1,7 +1,6 @@
-const fs = require('node:fs');
 const logger = require('../../logger');
 class CleanupJob{
-    constructor(cronJobRepository, blobService){
+    constructor({ cronJobRepository, blobService }){
         this.cronJobRepository = cronJobRepository;
         this.blobService = blobService;
     }

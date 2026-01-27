@@ -278,8 +278,8 @@ const contactQueries = {
     FROM contacts
     WHERE userId = :userId
       AND (
-        firstname LIKE :keyword
-        OR company LIKE :keyword
+        firstname LIKE CONCAT( '%', :keyword, '%')
+        OR company LIKE CONCAT('%', :keyword, '%')
       )
   `,
   FILTER_BY_CATEGORY:`

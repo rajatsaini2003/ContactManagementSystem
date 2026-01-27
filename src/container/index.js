@@ -1,3 +1,6 @@
+const { createContainer, asClass, asValue } = require('awilix');
+const { getSequelizeInstance } = require('../database/databaseConnection');
+
 // Repositories
 const UserRepository = require('../repositories/user/userRepository');
 const ContactRepository = require('../repositories/contact/contactRepository');
@@ -6,10 +9,10 @@ const EmailRepository = require('../repositories/contact/emailRepository');
 const AddressRepository = require('../repositories/contact/addressRepository');
 const ImportJobRepository = require('../repositories/jobs/importJobRepository');
 const AdminRepository = require('../repositories/admin/adminRepository');
-const CronJobRepository = require('../repositories/jobs/cronJobRepository.js');
-const CategoryRepository = require('../repositories/contact/categoryRepository.js');
+const CronJobRepository = require('../repositories/jobs/cronJobRepository');
+const CategoryRepository = require('../repositories/contact/categoryRepository');
 
-//Service
+// Services
 const BlobService = require('../utilities/azureBlobService');
 
 // Business Logic
@@ -18,52 +21,45 @@ const ContactBusinessLogic = require('../business/contact/Contact');
 const ContactPhoneBusinessLogic = require('../business/contact/ContactPhones');
 const ContactEmailBusinessLogic = require('../business/contact/ContactEmail');
 const ContactAddressBusinessLogic = require('../business/contact/ContactAddress');
-const AdminBusinessLogic = require('../business/admin/AdminBusinessLogic.js');
-const DatabaseBackupJob = require('../business/jobs/databaseBackup.js');
-const CleanupJob = require('../business/jobs/cleanupJob.js');
-const ImportJob = require('../business/jobs/importJob.js')
-const CategoryBusinessLogic = require('../business/contact/ContactCategory.js')
+const AdminBusinessLogic = require('../business/admin/AdminBusinessLogic');
+const DatabaseBackupJob = require('../business/jobs/databaseBackup');
+const CleanupJob = require('../business/jobs/cleanupJob');
+const ImportJob = require('../business/jobs/importJob');
+const CategoryBusinessLogic = require('../business/contact/ContactCategory');
 
-const { getSequelizeInstance } = require("../database/databaseConnection");
+const container = createContainer();
+
+// Shared instance
 const sequelize = getSequelizeInstance();
 
-// Repository instances (singletons)
-const userRepository = new UserRepository(sequelize);
-const contactRepository = new ContactRepository(sequelize);
-const phoneRepository = new PhoneRepository(sequelize);
-const emailRepository = new EmailRepository(sequelize);
-const addressRepository = new AddressRepository(sequelize);
-const importJobRepository = new ImportJobRepository(sequelize);
-const adminRepository = new AdminRepository(sequelize);
-const cronJobRepository = new CronJobRepository(sequelize);
-const categoryRepository = new CategoryRepository(sequelize);
+container.register({
+  sequelize: asValue(sequelize),
 
+  // Repositories
+  userRepository: asClass(UserRepository).singleton(),
+  contactRepository: asClass(ContactRepository).singleton(),
+  phoneRepository: asClass(PhoneRepository).singleton(),
+  emailRepository: asClass(EmailRepository).singleton(),
+  addressRepository: asClass(AddressRepository).singleton(),
+  importJobRepository: asClass(ImportJobRepository).singleton(),
+  adminRepository: asClass(AdminRepository).singleton(),
+  cronJobRepository: asClass(CronJobRepository).singleton(),
+  categoryRepository: asClass(CategoryRepository).singleton(),
 
-//service Instances
-const blobService = new BlobService();
+  // Services
+  blobService: asClass(BlobService).singleton(),
 
-// Business Logic instances
-const authBL = new AuthBusinessLogic(userRepository)
-const contactBL = new ContactBusinessLogic(contactRepository, blobService, importJobRepository);
-const contactPhoneBL = new ContactPhoneBusinessLogic(phoneRepository);
-const contactEmailBL = new ContactEmailBusinessLogic(emailRepository);
-const contactAddressBL = new ContactAddressBusinessLogic(addressRepository);
-const adminBL = new AdminBusinessLogic(adminRepository);
-const databaseBackupJobBL = new DatabaseBackupJob(cronJobRepository);
-const cleanupJobBL = new CleanupJob(cronJobRepository, blobService);
-const importJobBL = new ImportJob(importJobRepository, contactRepository, blobService);
-const categoryBL = new CategoryBusinessLogic(categoryRepository);
+  // Business Logic
+  authBL: asClass(AuthBusinessLogic).scoped(),
+  contactBL: asClass(ContactBusinessLogic).scoped(),
+  contactPhoneBL: asClass(ContactPhoneBusinessLogic).scoped(),
+  contactEmailBL: asClass(ContactEmailBusinessLogic).scoped(),
+  contactAddressBL: asClass(ContactAddressBusinessLogic).scoped(),
+  adminBL: asClass(AdminBusinessLogic).scoped(),
+  databaseBackupJobBL: asClass(DatabaseBackupJob).singleton(),
+  cleanupJobBL: asClass(CleanupJob).singleton(),
+  importJobBL: asClass(ImportJob).scoped(),
+  categoryBL: asClass(CategoryBusinessLogic).scoped()
+});
 
-module.exports = {
-  authBL,
-  contactBL,
-  contactPhoneBL,
-  contactEmailBL,
-  contactAddressBL,
-  adminBL,
-  databaseBackupJobBL,
-  cleanupJobBL,
-  importJobBL,
-  categoryBL,
-  sequelize
-};
+module.exports = container;

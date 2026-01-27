@@ -2,7 +2,7 @@ const { QueryTypes } = require("sequelize");
 const jobQueries = require("../../utilities/sqlQueries/jobQueries");
 
 class CronJobRepository{
-    constructor(sequelize) {
+    constructor({ sequelize }) {
         this.sequelize = sequelize;
     }
     async getSuccessfulImports(days) {

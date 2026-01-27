@@ -2,10 +2,12 @@ const {
   userActivityLogger,
   ACTION_TYPE_CONSTANTS
 } = require('../../helpers/userActivityLogger');
+const NotFoundException = require('../../exceptions/NotFoundException');
 
 class ContactAddressBusiness {
-  constructor(categoryRepository) {
+  constructor({ categoryRepository, contactRepository }) {
     this.categoryRepository = categoryRepository;
+    this.contactRepository = contactRepository;
   }
 
   async createCategory(userId, categorysData) {
@@ -63,10 +65,27 @@ class ContactAddressBusiness {
   }
 
   async insertCategory(contactId, categoryId, userId) {
+    // Verify contact exists and belongs to user
+    const contact = await this.contactRepository.getContactById(userId, contactId);
+    if (!contact) {
+      throw new NotFoundException('Contact');
+    }
+
+    // Verify category exists and belongs to user
+    const category = await this.categoryRepository.getCategoryById(categoryId, userId);
+    if (!category) {
+      throw new NotFoundException('Category');
+    }
+
+    // Check if category is already assigned
+    const existing = await this.categoryRepository.checkContactCategory(contactId, categoryId);
+    if (existing) {
+      return { contactId, categoryId, message: "Category already assigned to contact" };
+    }
+
     const result = await this.categoryRepository.insertCategory(
       contactId,
-      categoryId,
-      userId
+      categoryId
     );
 
     await userActivityLogger(
@@ -80,10 +99,15 @@ class ContactAddressBusiness {
     return result;
   }
     async removeCategory(contactId, categoryId, userId) {
+    // Verify contact exists and belongs to user
+    const contact = await this.contactRepository.getContactById(userId, contactId);
+    if (!contact) {
+      throw new NotFoundException('Contact');
+    }
+
     const result = await this.categoryRepository.removeCategory(
       contactId,
-      categoryId,
-      userId
+      categoryId
     );
 
     await userActivityLogger(

@@ -1,7 +1,7 @@
 const { QueryTypes } = require("sequelize");
 const querires = require('../../utilities/sqlQueries/userQueries')
 class UserRepository {
-    constructor(sequelize) {
+    constructor({ sequelize }) {
         this.sequelize = sequelize;
     }
     async findByEmail(email) {

@@ -7,7 +7,10 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "workers": "node src/workers/importWorker.js",
-    "migrate": "npx sequelize-cli db:migrate"
+    "migrate": "npx sequelize-cli db:migrate",
+    "seed": "npx sequelize-cli db:seed:all",
+    "lint": "npx eslint ",
+    "test": "jest"
   },
   "repository": {
     "type": "git",
@@ -19,6 +22,7 @@
   "type": "commonjs",
   "dependencies": {
     "@azure/storage-blob": "^12.29.1",
+    "awilix": "^12.0.5",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",

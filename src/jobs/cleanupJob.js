@@ -1,6 +1,8 @@
 const cron= require('node-cron')
 const logger = require('../logger')
-const {cleanupJobBL} = require('../container/index')
+const container = require('../container');
+
+const cleanupJobBL = container.resolve('cleanupJobBL');
 
 // Every 6 hours
 cron.schedule('0 */6 * * *', async () => {

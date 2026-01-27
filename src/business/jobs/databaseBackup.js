@@ -1,6 +1,6 @@
 const logger = require('../../logger')
 class DatabaseBackup{
-    constructor(cronJobRepository){
+    constructor({ cronJobRepository }){
         this.cronJobRepository = cronJobRepository;
     }
     async createbackup(){

@@ -2,7 +2,7 @@ const { QueryTypes } = require("sequelize");
 const adminQueries = require('../../utilities/sqlQueries/adminQueries');
 
 class AdminRepository {
-    constructor(sequelize) {
+    constructor({ sequelize }) {
         this.sequelize = sequelize;
     }
 

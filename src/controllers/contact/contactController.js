@@ -1,11 +1,10 @@
 const { StatusCodes } = require('http-status-codes');
 const sendSuccessResponse = require('../../utilities/successResponse');
 const logger = require('../../logger');
-const { contactBL, importJobBL } = require('../../container');
 const {streamContactsToCsv} = require('../../utilities/csvExporter');
-const NotFoundException = require('../../exceptions/NotFoundException');
 const createContact = async (req, res, next) => {
   try {
+    const contactBL = req.container.resolve('contactBL');
     const result = await contactBL.createContact(req.user.sub, req.body);
     sendSuccessResponse(res, StatusCodes.CREATED, "Contact Created Successfully", result);
     logger.info("Contact Created Successfully");
@@ -16,6 +15,7 @@ const createContact = async (req, res, next) => {
 
 const getAllContacts = async (req, res, next) => {
   try {
+    const contactBL = req.container.resolve('contactBL');
     const result = await contactBL.getAllContacts(req.user.sub, req.query);
     sendSuccessResponse(res, StatusCodes.OK, "Contacts Fetched Successfully", result);
   } catch (err) {
@@ -25,6 +25,7 @@ const getAllContacts = async (req, res, next) => {
 
 const getContactById = async (req, res, next) => {
   try {
+    const contactBL = req.container.resolve('contactBL');
     const result = await contactBL.getContactById(req.user.sub, req.params.id);
     sendSuccessResponse(res, StatusCodes.OK, "Contact Fetched Successfully", result);
   } catch (err) {
@@ -34,6 +35,7 @@ const getContactById = async (req, res, next) => {
 
 const updateContactById = async (req, res, next) => {
   try {
+    const contactBL = req.container.resolve('contactBL');
     const result = await contactBL.updateContactById(
       req.user.sub,
       req.params.id,
@@ -47,6 +49,7 @@ const updateContactById = async (req, res, next) => {
 
 const deleteContactById = async (req, res, next) => {
   try {
+    const contactBL = req.container.resolve('contactBL');
     await contactBL.deleteContactById(req.params.id, req.user.sub);
     sendSuccessResponse(res, StatusCodes.OK, "Contact Deleted Successfully");
   } catch (err) {
@@ -56,6 +59,7 @@ const deleteContactById = async (req, res, next) => {
 
 const uploadAvatar = async (req, res, next) => {
     try {
+        const contactBL = req.container.resolve('contactBL');
         const result = await contactBL.uploadAvatar(req.user.sub, req.params.id, req.file);
         await contactBL.updateContactById(req.user.sub, req.params.id, result);
         sendSuccessResponse(res, StatusCodes.OK, "Image Uploaded Successfully", result);
@@ -66,6 +70,7 @@ const uploadAvatar = async (req, res, next) => {
 
 const bulkImport = async (req, res, next) => {
   try {
+    const importJobBL = req.container.resolve('importJobBL');
     const result = await importJobBL.createImportJob(req.user.sub, req.file);
     sendSuccessResponse(res, StatusCodes.ACCEPTED, "Import Request Has Been Accepted", result)
   } catch (err) {
@@ -75,6 +80,7 @@ const bulkImport = async (req, res, next) => {
 
 const getImportJob = async (req, res, next) => {
   try {
+    const importJobBL = req.container.resolve('importJobBL');
     const result = await importJobBL.getImportJob(req.user.sub, req.params.id);
     sendSuccessResponse(res, StatusCodes.OK, "Import Job Fetched Successfully", result)
   } catch (err) {
@@ -83,6 +89,7 @@ const getImportJob = async (req, res, next) => {
 }
 const getAllImportJobs = async (req, res, next) => {
   try {
+    const importJobBL = req.container.resolve('importJobBL');
     const result = await importJobBL.getAllImportJobs(req.user.sub);
     sendSuccessResponse(res, StatusCodes.OK, "Import Job Fetched Successfully", result)
   } catch (err) {
@@ -92,6 +99,7 @@ const getAllImportJobs = async (req, res, next) => {
 
 const getContactCSV = async (req, res, next) => {
   try {
+    const contactBL = req.container.resolve('contactBL');
     const result = await contactBL.getContactCSV(req.user.sub);
     res.setHeader('Content-Type', 'text/csv');
     res.setHeader(
@@ -107,6 +115,7 @@ const getContactCSV = async (req, res, next) => {
 
 const getImportErrorFile = async (req, res, next) => {
   try {
+    const contactBL = req.container.resolve('contactBL');
     const fileBuffer = await contactBL.getImportErrorFile(
       req.params.id,
       req.user.sub
@@ -133,6 +142,7 @@ const getImportErrorFile = async (req, res, next) => {
 
 const search = async (req, res, next) => {
   try {
+    const contactBL = req.container.resolve('contactBL');
     const keyword = req.query.keyword;
     if (!keyword || keyword.trim() === '') {
       return sendSuccessResponse(res, StatusCodes.OK, "Search Successful", []);
@@ -146,6 +156,7 @@ const search = async (req, res, next) => {
 
 const filterByCategory = async (req, res, next) => {
   try {
+    const contactBL = req.container.resolve('contactBL');
     const result = await contactBL.filterByCategory(req.params.id, req.user.sub);
     sendSuccessResponse(res, StatusCodes.OK, "Filter Contacts by Category", result);
   } catch (err) {

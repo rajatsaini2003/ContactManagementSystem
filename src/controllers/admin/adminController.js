@@ -1,9 +1,9 @@
-const {adminBL} = require('../../container/index.js')
 const sendSuccessResponse = require('../../utilities/successResponse.js')
-const { StatusCodes, ReasonPhrases } = require('http-status-codes')
+const { StatusCodes } = require('http-status-codes')
 const logger = require('../../logger/index.js');
 const getAllUsers = async (req, res, next) => {
     try {
+        const adminBL = req.container.resolve('adminBL');
         const result = await adminBL.getAllUsers(req.user.sub);
         sendSuccessResponse(res, StatusCodes.OK,"Users Fetched Successfully", result)
         logger.info("Users Fetched Successfully");
@@ -13,6 +13,7 @@ const getAllUsers = async (req, res, next) => {
 }
 const updateUser = async (req, res, next) => {
     try {
+        const adminBL = req.container.resolve('adminBL');
         const result = await adminBL.updateUser( req.params.id, req.body);
         sendSuccessResponse(res, StatusCodes.OK,"User Updated Successfully", result)
         logger.info("User Updated Successfully");
@@ -24,6 +25,7 @@ const updateUser = async (req, res, next) => {
 
 const createUser = async (req, res, next) => {
     try {
+        const adminBL = req.container.resolve('adminBL');
         const result = await adminBL.createUser(req.body);
         sendSuccessResponse(res, StatusCodes.CREATED, "User Created Successfully", result)
         logger.info("User Created Successfully");
@@ -33,6 +35,7 @@ const createUser = async (req, res, next) => {
 }
 const getUserActivityLogs = async (req, res, next) => {
     try {
+        const adminBL = req.container.resolve('adminBL');
         const result = await adminBL.getUserActivityLogs(req.params.id);
         sendSuccessResponse(res, StatusCodes.OK, "Activity Logs Fetched Successfully", result)
         logger.info("Activity Logs Fetched Successfully");
@@ -42,6 +45,7 @@ const getUserActivityLogs = async (req, res, next) => {
 }
 const deleteUserById = async (req, res, next) => {
     try {
+        const adminBL = req.container.resolve('adminBL');
         await adminBL.deleteUserById(req.params.id);
         sendSuccessResponse(res,StatusCodes.OK, "User Deleted Successfully");
         logger.info("User Deleted Successfully");

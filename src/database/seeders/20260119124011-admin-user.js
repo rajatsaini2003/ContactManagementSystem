@@ -4,11 +4,11 @@ dotenv.config();
 const adminPassword = process.env.ADMIN_PASSWORD;
 const adminEmail = process.env.ADMIN_EMAIL;
 const bcrypt = require('bcryptjs');
-
+const {BCRYPT_ROUNDS} = require('../../config/constantsConfig')
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   up: async (queryInterface) => {
-    const hashedPassword = await bcrypt.hash(adminPassword, 10);
+    const hashedPassword = await bcrypt.hash(adminPassword, BCRYPT_ROUNDS);
 
     await queryInterface.bulkInsert('users', [
       {

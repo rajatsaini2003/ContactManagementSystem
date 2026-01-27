@@ -2,17 +2,25 @@ const {
   userActivityLogger,
   ACTION_TYPE_CONSTANTS
 } = require('../../helpers/userActivityLogger');
+const NotFoundException = require('../../exceptions/NotFoundException');
+const SecurityException = require('../../exceptions/SecurityException');
 
 class ContactAddressBusiness {
-  constructor(addressRepository) {
+  constructor({ addressRepository, contactRepository }) {
     this.addressRepository = addressRepository;
+    this.contactRepository = contactRepository;
   }
 
   async addAddress(contactId, addressData, userId) {
+    // Verify contact exists and belongs to user
+    const contact = await this.contactRepository.getContactById(userId, contactId);
+    if (!contact) {
+      throw new NotFoundException('Contact');
+    }
+
     const result = await this.addressRepository.addAddress(
       contactId,
-      addressData,
-      userId
+      addressData
     );
 
     await userActivityLogger(
@@ -27,11 +35,21 @@ class ContactAddressBusiness {
   }
 
   async updateAddress(contactId, addressId, addressData, userId) {
+    // Verify address exists
+    const address = await this.addressRepository.getAddressWithContact(contactId, addressId);
+    if (!address) {
+      throw new NotFoundException('Address');
+    }
+
+    // Verify contact belongs to user
+    const contact = await this.contactRepository.getContactById(userId, contactId);
+    if (!contact) {
+      throw new SecurityException('Address does not belong to user\'s contact');
+    }
+
     const updatedAddress = await this.addressRepository.updateAddress(
-      contactId,
       addressId,
-      addressData,
-      userId
+      addressData
     );
 
     await userActivityLogger(
@@ -46,11 +64,19 @@ class ContactAddressBusiness {
   }
 
   async deleteAddress(contactId, addressId, userId) {
-    const result = await this.addressRepository.deleteAddress(
-      contactId,
-      addressId,
-      userId
-    );
+    // Verify address exists
+    const address = await this.addressRepository.getAddressWithContact(contactId, addressId);
+    if (!address) {
+      throw new NotFoundException('Address');
+    }
+
+    // Verify contact belongs to user
+    const contact = await this.contactRepository.getContactById(userId, contactId);
+    if (!contact) {
+      throw new SecurityException('Address does not belong to user\'s contact');
+    }
+
+    const result = await this.addressRepository.deleteAddress(addressId);
 
     await userActivityLogger(
       userId,

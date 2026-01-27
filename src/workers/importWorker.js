@@ -1,6 +1,9 @@
 'use strict';
-const {importJobBL, sequelize} = require('../container/index')
+const container = require('../container');
 const logger = require('../logger');
+
+const importJobBL = container.resolve('importJobBL');
+const sequelize = container.resolve('sequelize');
 
 const POLL_INTERVAL_MS = 3000;
 

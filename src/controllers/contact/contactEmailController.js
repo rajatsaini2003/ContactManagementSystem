@@ -1,10 +1,10 @@
 const { StatusCodes } = require('http-status-codes');
 const sendSuccessResponse = require('../../utilities/successResponse');
-const { contactEmailBL } = require('../../container');
 const logger = require('../../logger');
 
 const addContactEmail = async (req, res, next) => {
     try {
+        const contactEmailBL = req.container.resolve('contactEmailBL');
         const result = await contactEmailBL.addEmail(
             req.params.id,
             req.body,
@@ -19,6 +19,7 @@ const addContactEmail = async (req, res, next) => {
 
 const updateContactEmail = async (req, res, next) => {
     try {
+        const contactEmailBL = req.container.resolve('contactEmailBL');
         const result = await contactEmailBL.updateEmail(
             req.params.id,
             req.params.emailId,
@@ -34,6 +35,7 @@ const updateContactEmail = async (req, res, next) => {
 
 const deleteContactEmail = async (req, res, next) => {
     try {
+        const contactEmailBL = req.container.resolve('contactEmailBL');
         await contactEmailBL.deleteEmail(
             req.params.id,
             req.params.emailId,

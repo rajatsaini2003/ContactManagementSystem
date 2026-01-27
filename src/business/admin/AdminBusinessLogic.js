@@ -1,10 +1,10 @@
-
 const bcrypt = require("bcryptjs");
 const NotFoundException = require('../../exceptions/NotFoundException');
-const ValidationException = require('../../exceptions/ValidationException');
-
+const {BCRYPT_ROUNDS} = require('../../config/constantsConfig');
+const AppError = require("../../exceptions/AppError");
+const { StatusCodes } = require("http-status-codes");
 class AdminBusinessLogic{
-    constructor(adminRepository){
+    constructor({ adminRepository }){
         this.adminRepository= adminRepository;
     }
     async getAllUsers() {
@@ -19,10 +19,10 @@ class AdminBusinessLogic{
         // Check for duplicate email
         const existingUser = await this.adminRepository.findUserByEmail(userData.email);
         if (existingUser) {
-            throw new ValidationException('User with this email already exists');
+            throw new AppError('User with this email already exists',StatusCodes.CONFLICT);
         }
 
-        const hashedPassword = await bcrypt.hash(userData.password, 10);
+        const hashedPassword = await bcrypt.hash(userData.password, BCRYPT_ROUNDS);
         userData.password = hashedPassword;
         const result = await this.adminRepository.createUser(userData);
         return result;
@@ -38,12 +38,12 @@ class AdminBusinessLogic{
         if (updateData?.email) {
             const duplicateEmail = await this.adminRepository.findUserByEmailExcludingId(updateData.email, userId);
             if (duplicateEmail) {
-                throw new ValidationException('User with this email already exists');
+                throw new AppError('User with this email already exists',StatusCodes.CONFLICT);
             }
         }
 
         if(updateData?.password){
-            const hashedPassword = await bcrypt.hash(updateData.password, 10);
+            const hashedPassword = await bcrypt.hash(updateData.password, BCRYPT_ROUNDS);
             updateData.password = hashedPassword;
         }
         const result = await this.adminRepository.updateUser(userId, updateData);
