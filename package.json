@@ -1,8 +1,8 @@
 {
-  "name": "lnd.ais.rajat.hrm6048",
+  "name": "cms",
   "version": "1.0.0",
-  "description": "CMS",
-  "main": "index.js",
+  "description": "Contact-Management-System",
+  "main": "server.js",
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
@@ -14,7 +14,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://shreeanshsrivastava@dev.azure.com/shreeanshsrivastava/Learning%20And%20Development%20-%20Backend%20-%20AIS/_git/LnD.AIS.Rajat.HRM6048"
+    "url": "https://github.com/rajatsaini2003/ContactManagementSystem.git"
   },
   "keywords": [],
   "author": "",
